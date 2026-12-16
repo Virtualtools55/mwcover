@@ -1,45 +1,91 @@
 // app/orders/page.js
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
-import { useSearchParams, useRouter, usePathname } from "next/navigation";
-import { Loader2, CheckCircle2, AlertCircle, Clock, ArrowLeft, PackageCheck, Ban, RefreshCw, CheckCircle2 as CheckDone, Package, Sparkles, AlertTriangle } from "lucide-react";
-import Link from "next/link";
+import { useState, useEffect } from "react";
+import {
+  Package,
+  Loader2,
+  RefreshCw,
+  ShoppingBag,
+  MapPin,
+  CheckCircle2,
+  Clock,
+  RotateCcw,
+  AlertCircle,
+} from "lucide-react";
 
-function OrdersContent() {
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
+const getCustomerStatusMeta = (status) => {
+  switch (status) {
+    case "Refunded":
+      return {
+        label: "Refund Completed",
+        badgeClass: "bg-purple-50 text-purple-700 border-purple-200",
+        helperText: "Refund complete ho chuka hai. Amount aapke original payment method me aa gaya hai ya settle ho raha hai.",
+        Icon: CheckCircle2,
+      };
+    case "Refund Initiated":
+      return {
+        label: "Refund Initiated",
+        badgeClass: "bg-amber-50 text-amber-700 border-amber-200",
+        helperText: "Refund process me hai. Bank/payment method tak pahunchne me kuch samay lag sakta hai.",
+        Icon: RotateCcw,
+      };
+    case "Refund Failed":
+      return {
+        label: "Refund Failed",
+        badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
+        helperText: "Refund initiate karne me dikkat aayi hai. Kripya Caseo support se sampark karein.",
+        Icon: AlertCircle,
+      };
+    case "Delivered":
+      return {
+        label: "Delivered",
+        badgeClass: "bg-sky-50 text-sky-700 border-sky-200",
+        helperText: "Aapka order deliver ho chuka hai.",
+        Icon: CheckCircle2,
+      };
+    case "Paid":
+      return {
+        label: "Paid",
+        badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        helperText: "Payment confirm ho gaya hai. Order delivery ke liye taiyar hai.",
+        Icon: Clock,
+      };
+    case "Cancelled":
+      return {
+        label: "Cancelled",
+        badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
+        helperText: "Ye order cancel kar diya gaya hai.",
+        Icon: AlertCircle,
+      };
+    default:
+      return {
+        label: status || "Processing",
+        badgeClass: "bg-stone-100 text-stone-700 border-stone-200",
+        helperText: "Order update jaari hai.",
+        Icon: Package,
+      };
+  }
+};
 
-  const isSuccessParam = searchParams.get("success");
-  const isFailedParam = searchParams.get("failed");
-
-  const [showSuccessBanner, setShowSuccessBanner] = useState(Boolean(isSuccessParam));
-  const [showFailedBanner, setShowFailedBanner] = useState(Boolean(isFailedParam));
-
+export default function OrdersPage() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [actionLoading, setActionLoading] = useState(null);
-
-  const [confirmModal, setConfirmModal] = useState({ show: false, orderId: null });
-  const [toast, setToast] = useState({ show: false, message: "", type: "success" });
-
-  const showToast = (message, type = "success") => {
-    setToast({ show: true, message, type });
-    setTimeout(() => {
-      setToast({ show: false, message: "", type: "success" });
-    }, 4000);
-  };
+  const [error, setError] = useState("");
 
   const fetchOrders = async () => {
+    setLoading(true);
+    setError("");
     try {
-      const res = await fetch("/api/orders/list", { credentials: "include" });
-      const json = await res.json();
-      if (json.success) {
-        setOrders(json.orders || []);
+      const res = await fetch("/api/orders/list", { cache: "no-store" });
+      const data = await res.json();
+      if (data.success) {
+        setOrders(data.orders || []);
+      } else {
+        setError(data.error || "Orders load nahi ho sake.");
       }
-    } catch (err) {
-      console.error("Failed to fetch orders:", err);
+    } catch {
+      setError("Network error aaya. Dobara koshish karein.");
     } finally {
       setLoading(false);
     }
@@ -47,205 +93,163 @@ function OrdersContent() {
 
   useEffect(() => {
     fetchOrders();
-    // Optional: Poll orders every 10 seconds to check if webhook updated status to "Refunded"
-    const pollInterval = setInterval(fetchOrders, 10000);
-    return () => clearInterval(pollInterval);
   }, []);
-
-  const handleConfirmCancel = async () => {
-    const orderId = confirmModal.orderId;
-    setConfirmModal({ show: false, orderId: null });
-    if (!orderId) return;
-
-    setActionLoading(orderId);
-    try {
-      const res = await fetch("/api/orders/cancel", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId }),
-        credentials: "include",
-      });
-      const json = await res.json();
-      if (json.success) {
-        showToast(`✨ ${json.message}`, "success");
-        fetchOrders();
-      } else {
-        showToast(`⚠️ ${json.error || "Failed to cancel order."}`, "error");
-      }
-    } catch (err) {
-      showToast("❌ Failed to process cancellation request.", "error");
-    } finally {
-      setActionLoading(null);
-    }
-  };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FAF9F5] flex items-center justify-center text-stone-900">
-        <Loader2 className="w-8 h-8 animate-spin text-amber-500" />
+      <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center text-stone-900">
+        <Loader2 className="w-8 h-8 animate-spin text-amber-600" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF9F5] text-stone-900 py-8 px-4 sm:px-6 lg:px-8 selection:bg-amber-400 selection:text-black relative">
-      
-      {/* Confirmation Modal */}
-      {confirmModal.show && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-7 max-w-sm w-full shadow-2xl border border-neutral-200 space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-400/40 text-amber-600 flex items-center justify-center mx-auto">
-              <AlertTriangle className="w-6 h-6" />
-            </div>
-            <div className="text-center space-y-1.5">
-              <h3 className="text-base font-black text-neutral-900">Cancel This Order?</h3>
-              <p className="text-xs text-neutral-500 leading-relaxed font-medium">
-                Are you sure you want to cancel this order? Your refund will be processed back to your original payment method.
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmModal({ show: false, orderId: null })}
-                className="w-full py-2.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 font-bold rounded-xl text-xs transition-all border cursor-pointer"
-              >
-                No, Keep It
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmCancel}
-                className="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs transition-all cursor-pointer"
-              >
-                Yes, Cancel
-              </button>
-            </div>
+    <div className="min-h-screen bg-[#FAF8F5] text-stone-900 p-4 sm:p-6 md:p-10">
+      <div className="max-w-4xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-stone-200 pb-5 bg-white/70 backdrop-blur-md p-5 rounded-2xl shadow-xs">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-serif font-bold text-stone-900 tracking-tight">
+              My Orders
+            </h1>
+            <p className="text-[11px] text-stone-500 font-medium mt-1">
+              Apne Caseo orders aur refund status yahan check karein
+            </p>
           </div>
+          <button
+            type="button"
+            onClick={fetchOrders}
+            className="px-4 py-2.5 bg-stone-900 hover:bg-stone-800 text-stone-50 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer transition-all shadow-sm active:scale-95"
+          >
+            <RefreshCw className="w-3.5 h-3.5 text-amber-400" />
+            <span>Refresh</span>
+          </button>
         </div>
-      )}
 
-      {/* Toast */}
-      <div className={`fixed top-6 right-6 z-50 transition-all duration-300 transform ${toast.show ? "opacity-100 translate-y-0 pointer-events-auto" : "opacity-0 -translate-y-4 pointer-events-none"}`}>
-        <div className={`flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl border text-xs font-bold max-w-sm w-[90vw] ${toast.type === "error" ? "bg-rose-50 border-rose-200 text-rose-800" : "bg-neutral-900 border-amber-400/50 text-white"}`}>
-          <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
-          <span className="leading-relaxed">{toast.message}</span>
-        </div>
-      </div>
-
-      <div className="max-w-3xl mx-auto space-y-6">
-        <div className="flex items-center justify-between bg-white p-4 sm:p-5 rounded-2xl border border-stone-200/80 shadow-xs">
-          <Link href="/" className="flex items-center gap-2 text-xs font-bold text-stone-900 bg-stone-100 hover:bg-stone-200 px-4 py-2.5 rounded-xl transition-colors">
-            <ArrowLeft className="w-4 h-4 text-stone-900" />
-            <span>Store</span>
-          </Link>
-          <div className="text-right">
-            <h1 className="text-lg font-black tracking-tight text-stone-900">Your Orders</h1>
-            <p className="text-[10px] text-stone-500 font-mono">केसियो • Carry Your Vibe</p>
+        {error && (
+          <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 text-xs font-bold">
+            {error}
           </div>
-        </div>
+        )}
 
-        <div className="space-y-4">
-          {orders.length === 0 ? (
-            <div className="bg-white rounded-2xl p-12 text-center border border-stone-200/80 shadow-xs space-y-3">
-              <Package className="w-10 h-10 text-stone-300 mx-auto" />
-              <p className="text-xs font-bold text-stone-500">No previous orders found.</p>
-            </div>
-          ) : (
-            orders.map((order) => {
-              const minutesElapsed = (Date.now() - new Date(order.createdAt).getTime()) / (1000 * 60);
-              const canCancel = order.status === "Paid" && minutesElapsed <= 30;
+        {/* Orders List */}
+        {orders.length === 0 ? (
+          <div className="bg-white rounded-3xl p-12 text-center border border-stone-200/80 shadow-sm space-y-3">
+            <ShoppingBag className="w-8 h-8 text-stone-300 mx-auto" />
+            <p className="text-xs text-stone-500 font-medium">Abhi koi order nahi mila.</p>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {orders.map((order) => {
+              const meta = getCustomerStatusMeta(order.status);
+              const StatusIcon = meta.Icon;
+
+              const deliveryAddress =
+                order.address ||
+                order.shippingAddress?.address ||
+                "Address Not Available";
+              const deliveryPincode =
+                order.pincode || order.shippingAddress?.pincode || "";
 
               return (
-                <div key={order._id} className="bg-white rounded-2xl border border-stone-200/80 p-5 sm:p-6 shadow-xs space-y-4">
-                  
-                  {/* Status Badge */}
-                  <div className="flex items-center justify-between border-b border-stone-100 pb-3.5">
+                <div
+                  key={order._id}
+                  className="bg-white rounded-3xl p-5 sm:p-6 border border-stone-200/90 shadow-md space-y-4"
+                >
+                  {/* Order Top Meta */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-stone-100 pb-3.5 gap-2">
                     <div>
-                      <span className="text-[10px] font-mono text-stone-400 uppercase tracking-wider block">Order ID</span>
-                      <span className="text-xs font-mono font-bold text-stone-800">#{order._id}</span>
+                      <span className="text-[11px] font-mono text-stone-400 uppercase tracking-wider block">
+                        Order ID
+                      </span>
+                      <span className="text-xs font-bold font-mono text-stone-900">
+                        #{String(order._id).toUpperCase()}
+                      </span>
                     </div>
 
-                    <span className={`text-[10px] font-black uppercase tracking-wider px-3.5 py-1 rounded-full ${
-                      order.status === "Delivered" ? "bg-emerald-600 text-white" :
-                      order.status === "Refunded" ? "bg-emerald-700 text-white font-extrabold" :
-                      order.status === "Refund Initiated" ? "bg-amber-500 text-white font-extrabold" :
-                      order.status === "Cancelled" ? "bg-rose-900 text-white font-extrabold" :
-                      "bg-amber-400 text-black font-extrabold"
-                    }`}>
-                      {order.status === "Refund Initiated" ? "Refund Initiated" : 
-                       order.status === "Refunded" ? "Refund Successful" : order.status}
+                    <span
+                      className={`text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full w-fit border flex items-center gap-1.5 ${meta.badgeClass}`}
+                    >
+                      <StatusIcon className="w-3.5 h-3.5" />
+                      <span>{meta.label}</span>
                     </span>
                   </div>
 
-                  {/* Banners */}
-                  {order.status === "Refunded" && (
-                    <div className="flex items-center gap-2.5 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 text-xs text-emerald-800">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span>✨ Refund Successful! The amount has been credited back to your original payment method.</span>
-                    </div>
-                  )}
-
-                  {order.status === "Refund Initiated" && (
-                    <div className="flex items-center gap-2.5 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs text-amber-800">
-                      <RefreshCw className="w-4 h-4 text-amber-600 shrink-0 animate-spin" />
-                      <span>🔄 Refund Initiated. Your refund is processing to your original payment method (typically takes 3-7 business days).</span>
-                    </div>
-                  )}
-
-                  {order.status === "Cancelled" && (
-                    <div className="flex items-center gap-2.5 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 text-xs text-rose-800">
-                      <Ban className="w-4 h-4 text-rose-600 shrink-0" />
-                      <span>🚫 This order was cancelled.</span>
-                    </div>
-                  )}
+                  {/* Refund / Status Note */}
+                  <div className="bg-stone-50 border border-stone-200/80 rounded-2xl px-4 py-3 text-xs text-stone-700 font-medium">
+                    {meta.helperText}
+                    {order.status === "Refunded" && order.razorpayRefundId && (
+                      <span className="block text-[11px] font-mono text-stone-500 mt-1">
+                        Refund ID: {order.razorpayRefundId}
+                      </span>
+                    )}
+                  </div>
 
                   {/* Products */}
                   <div className="space-y-3">
-                    {order.products?.map((p, idx) => (
-                      <div key={idx} className="flex items-center gap-4 bg-stone-50/70 p-3 rounded-xl border border-stone-200/60">
-                        <img src={p.imageUrl} alt={p.title || "Product"} className="w-14 h-14 object-cover rounded-lg bg-white border shrink-0" />
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs font-bold text-stone-900 truncate">{p.title}</h3>
-                          <p className="text-[11px] text-stone-500 mt-0.5">Quantity: <span className="font-bold text-stone-900">{p.quantity || 1}</span></p>
+                    {order.products?.map((p, idx) => {
+                      const productImg = p.image || p.img || p.imgUrl || p.imageUrl;
+                      return (
+                        <div
+                          key={idx}
+                          className="flex items-center gap-4 bg-stone-50/70 p-3.5 rounded-2xl border border-stone-200/70"
+                        >
+                          {productImg ? (
+                            <img
+                              src={productImg}
+                              alt={p.title || p.name || "Caseo Cover"}
+                              className="w-16 h-16 rounded-xl object-cover border border-stone-200 bg-white shrink-0"
+                            />
+                          ) : (
+                            <div className="w-16 h-16 bg-stone-200/70 rounded-xl flex items-center justify-center shrink-0">
+                              <Package className="w-5 h-5 text-stone-400" />
+                            </div>
+                          )}
+
+                          <div className="flex-1 min-w-0">
+                            <h3 className="text-xs sm:text-sm font-bold text-stone-900 truncate">
+                              {p.title || p.name || "Caseo Cover"}
+                            </h3>
+                            <p className="text-[11px] text-stone-500 mt-0.5">
+                              Qty: <strong className="text-stone-900">{p.quantity || 1}</strong>
+                            </p>
+                          </div>
+
+                          <div className="text-right">
+                            <span className="text-xs sm:text-sm font-black text-stone-900">
+                              ₹{Number(p.price || 0) * Number(p.quantity || 1)}
+                            </span>
+                          </div>
                         </div>
-                        <div className="text-right">
-                          <span className="text-xs font-black text-stone-900">₹{p.price * (p.quantity || 1)}</span>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
-                  <div className="flex items-center justify-between pt-3 border-t border-stone-100 text-[11px] text-stone-400">
-                    <span>Placed on: {new Date(order.createdAt).toLocaleString()}</span>
-                    {canCancel && (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmModal({ show: true, orderId: order._id })}
-                        disabled={actionLoading === order._id}
-                        className="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
-                      >
-                        {actionLoading === order._id && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                        <span>Cancel Order</span>
-                      </button>
-                    )}
+                  {/* Address & Total Footer */}
+                  <div className="pt-3 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                    <div className="flex items-start gap-2 text-stone-600">
+                      <MapPin className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                      <span>
+                        {deliveryAddress} {deliveryPincode ? `- ${deliveryPincode}` : ""}
+                      </span>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <span className="text-stone-500 text-[11px]">Total:</span>
+                      <strong className="text-stone-900 font-black text-base ml-1.5">
+                        ₹{order.amount}
+                      </strong>
+                      <span className="text-[10px] text-stone-400 font-mono block">
+                        {new Date(order.createdAt).toLocaleString()}
+                      </span>
+                    </div>
                   </div>
                 </div>
               );
-            })
-          )}
-        </div>
+            })}
+          </div>
+        )}
       </div>
     </div>
-  );
-}
-
-export default function OrdersPage() {
-  return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-[#FAF9F5] flex items-center justify-center text-stone-900">
-        <Loader2 className="w-8 h-8 animate-spin text-amber-500" />
-      </div>
-    }>
-      <OrdersContent />
-    </Suspense>
   );
 }

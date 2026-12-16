@@ -1,4 +1,3 @@
-// app/api/delivery/orders/route.js
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import Order from "@/models/order";
@@ -6,12 +5,9 @@ import User from "@/models/User";
 import DeliveryOtp from "@/models/DeliveryOtp";
 import nodemailer from "nodemailer";
 import mongoose from "mongoose";
-import Razorpay from "razorpay";
+import crypto from "crypto";
 
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET,
-});
+export const dynamic = "force-dynamic";
 
 const transporter = nodemailer.createTransport({
   service: "gmail",
@@ -21,167 +17,452 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-export async function GET(req) {
+const sanitizeString = (value) => {
+  if (typeof value !== "string") return "";
+  return value.trim();
+};
+
+const validOrderId = (id) => mongoose.Types.ObjectId.isValid(id);
+
+const getCustomerEmail = async (order) => {
+  let email = order.email || order.shippingAddress?.email || "";
+
+  if (order.userId) {
+    try {
+      let user = null;
+
+      if (mongoose.Types.ObjectId.isValid(order.userId)) {
+        user = await User.findById(order.userId).lean();
+      } else {
+        user =
+          (await User.findOne({ _id: order.userId }).lean()) ||
+          (order.email ? await User.findOne({ email: order.email }).lean() : null);
+      }
+
+      if (user?.email) {
+        email = user.email;
+      }
+    } catch (error) {
+      console.error("[CUSTOMER LOOKUP ERROR]", error.message);
+    }
+  }
+
+  return sanitizeString(email).toLowerCase();
+};
+
+const escapeHtml = (value) =>
+  String(value).replace(/[&<>"']/g, (char) => {
+    const entities = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+
+    return entities[char];
+  });
+
+// ---------------- GET ORDERS ----------------
+
+export async function GET() {
   try {
     await connectDB();
-    const orders = await Order.find({ status: "Paid" }).sort({ createdAt: -1 }).lean();
 
-    for (let order of orders) {
-      if (order.userId) {
-        try {
-          let userDoc = null;
-          if (mongoose.Types.ObjectId.isValid(order.userId)) {
-            userDoc = await User.findById(order.userId).lean();
-          } else {
-            userDoc = await User.findOne({ _id: order.userId }).lean() || await User.findOne({ email: order.email }).lean();
-          }
+    const orders = await Order.find({
+      status: {
+        $in: [
+          "Paid",
+          "Delivered",
+          "Cancelled",
+          "Refund Initiated",
+          "Refunded",
+          "Refund Failed",
+        ],
+      },
+    })
+      .sort({ createdAt: -1 })
+      .lean();
 
-          if (userDoc) {
-            order.userId = {
-              _id: userDoc._id,
-              name: userDoc.name,
-              email: userDoc.email,
-              phone: userDoc.phone || order.phone,
-              address: userDoc.address || order.address,
-              pincode: userDoc.pincode || order.pincode,
-            };
-          }
-        } catch (err) {
-          console.log("[DEBUG GET] User lookup error for order:", order._id);
+    for (const order of orders) {
+      if (!order.userId) continue;
+
+      try {
+        let user = null;
+
+        if (mongoose.Types.ObjectId.isValid(order.userId)) {
+          user = await User.findById(order.userId).lean();
+        } else {
+          user =
+            (await User.findOne({ _id: order.userId }).lean()) ||
+            (order.email ? await User.findOne({ email: order.email }).lean() : null);
         }
+
+        if (user) {
+          order.userId = {
+            _id: user._id,
+            name: user.name,
+            email: user.email,
+            phone: user.phone || order.phone,
+            address: user.address || order.address,
+            pincode: user.pincode || order.pincode,
+          };
+        }
+      } catch (error) {
+        console.error("[ORDER USER LOOKUP ERROR]", order._id, error.message);
       }
     }
 
-    return NextResponse.json({ success: true, orders });
-  } catch (err) {
-    console.error("[DEBUG GET Error]:", err);
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    return NextResponse.json({
+      success: true,
+      orders,
+    });
+  } catch (error) {
+    console.error("[GET ORDERS ERROR]", error);
+
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Failed to load orders.",
+      },
+      { status: 500 }
+    );
   }
 }
+
+// ---------------- POST ACTIONS (SEND OTP & VERIFY DELIVERY OTP) ----------------
 
 export async function POST(req) {
   try {
     await connectDB();
-    const body = await req.json();
-    const { action, orderId, otp, newStatus } = body;
+
+    let body;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Invalid request payload.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const action = sanitizeString(body?.action);
+    const orderId = sanitizeString(body?.orderId);
+    const newStatus = sanitizeString(body?.newStatus);
+
+    if (!validOrderId(orderId)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Valid orderId is required.",
+        },
+        { status: 400 }
+      );
+    }
+
+    if (!["send-otp", "verify-otp"].includes(action)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Invalid action.",
+        },
+        { status: 400 }
+      );
+    }
+
+    if (!["Delivered", "Cancelled"].includes(newStatus)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Invalid target status.",
+        },
+        { status: 400 }
+      );
+    }
 
     const order = await Order.findById(orderId);
     if (!order) {
-      return NextResponse.json({ success: false, error: "Order not found" }, { status: 404 });
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Order not found.",
+        },
+        { status: 404 }
+      );
     }
 
-    let customerEmail = order.email || order.shippingAddress?.email;
-    let customerName = order.name || order.shippingAddress?.name;
+    const now = new Date();
 
-    if (order.userId) {
-      try {
-        let userDoc = null;
-        if (mongoose.Types.ObjectId.isValid(order.userId)) {
-          userDoc = await User.findById(order.userId);
-        } else {
-          userDoc = await User.findOne({ _id: order.userId }) || await User.findOne({ email: order.email });
-        }
-
-        if (userDoc) {
-          customerEmail = userDoc.email || customerEmail;
-          customerName = userDoc.name || customerName;
-        }
-      } catch (e) {
-        console.log("[DEBUG POST] User lookup failed.");
-      }
+    if (
+      ["Delivered", "Cancelled", "Refund Initiated", "Refunded"].includes(
+        order.status
+      )
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Order is already '${order.status}'.`,
+        },
+        { status: 400 }
+      );
     }
 
-    if (!customerEmail || !customerEmail.includes("@")) {
-      return NextResponse.json({ success: false, error: "Customer email not found." }, { status: 400 });
+    const cleanEmail = await getCustomerEmail(order);
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Valid customer email not found.",
+        },
+        { status: 400 }
+      );
     }
+
+    // ---------------- SEND OTP ----------------
 
     if (action === "send-otp") {
-      const generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
-      const expiryTime = Date.now() + 10 * 60 * 1000;
+      const existingOtp = await DeliveryOtp.findOne({ orderId });
+
+      if (existingOtp?.lockedUntil && new Date(existingOtp.lockedUntil) > now) {
+        const minutes = Math.ceil(
+          (new Date(existingOtp.lockedUntil) - now) / 60000
+        );
+
+        return NextResponse.json(
+          {
+            success: false,
+            error: `OTP locked. Try again after ${minutes} minute(s).`,
+          },
+          { status: 429 }
+        );
+      }
+
+      const generatedOtp = crypto.randomInt(100000, 1000000).toString();
+      const expiryTime = new Date(now.getTime() + 10 * 60 * 1000);
 
       await DeliveryOtp.findOneAndUpdate(
         { orderId },
-        { otp: generatedOtp, otpExpires: expiryTime },
-        { upsert: true, new: true }
+        {
+          $set: {
+            otp: generatedOtp,
+            otpExpires: expiryTime,
+            failedAttempts: 0,
+            lockedUntil: null,
+          },
+        },
+        {
+          upsert: true,
+          returnDocument: "after",
+          setDefaultsOnInsert: true,
+        }
       );
 
-      const actionTitle = newStatus === "Cancelled" ? "Order Cancellation" : "Order Delivery Confirmation";
+      const actionTitle =
+        newStatus === "Cancelled"
+          ? "Order Cancellation"
+          : "Order Delivery Confirmation";
 
-      await transporter.sendMail({
-        from: `"Caseo" <${process.env.EMAIL_USER}>`,
-        to: customerEmail,
-        subject: `Verification Code for ${actionTitle} - Caseo`,
-        html: `
-          <div style="font-family: sans-serif; padding: 25px; background: #0b0b0b; color: #ffffff; border-radius: 16px; max-width: 450px; margin: auto;">
-            <h2 style="color: #fbbf24; margin-bottom: 10px;">Caseo Secure Dispatch</h2>
-            <p style="color: #cccccc; font-size: 14px;">Your delivery agent has requested confirmation for <strong>${actionTitle}</strong> of Order #${order._id.toString().toUpperCase()}.</p>
-            <p style="color: #cccccc; font-size: 14px;">Please share this 6-digit verification OTP with the agent:</p>
-            <div style="text-align: center; margin: 20px 0;">
-              <span style="font-size: 36px; letter-spacing: 8px; color: #fbbf24; background: #1a1a1a; padding: 12px 24px; border-radius: 12px; font-weight: bold; display: inline-block;">${generatedOtp}</span>
+      try {
+        await transporter.sendMail({
+          from: `"Caseo" <${process.env.EMAIL_USER}>`,
+          to: cleanEmail,
+          subject: `Verification Code for ${actionTitle} - Caseo`,
+          html: `
+            <div style="
+              font-family: Arial, sans-serif;
+              padding: 25px;
+              background: #0b0b0b;
+              color: #ffffff;
+              border-radius: 16px;
+              max-width: 450px;
+              margin: auto;
+            ">
+              <h2 style="color: #fbbf24;">
+                Caseo Secure Dispatch
+              </h2>
+
+              <p style="color: #cccccc;">
+                Your delivery agent has requested
+                ${escapeHtml(actionTitle)}
+                for Order #${escapeHtml(order._id.toString())}.
+              </p>
+
+              <p style="color: #cccccc;">
+                Your verification OTP:
+              </p>
+
+              <div style="
+                text-align: center;
+                margin: 20px 0;
+              ">
+                <span style="
+                  font-size: 36px;
+                  letter-spacing: 8px;
+                  color: #fbbf24;
+                  background: #1a1a1a;
+                  padding: 12px 24px;
+                  border-radius: 12px;
+                  font-weight: bold;
+                  display: inline-block;
+                ">
+                  ${generatedOtp}
+                </span>
+              </div>
+
+              <p style="
+                font-size: 12px;
+                color: #999999;
+                text-align: center;
+              ">
+                This OTP expires in 10 minutes.
+                Do not share it with anyone else.
+              </p>
             </div>
-            <p style="font-size: 11px; color: #777777; text-align: center;">This code is valid for 10 minutes only. Do not share it with anyone else.</p>
-          </div>
-        `,
-      });
+          `,
+        });
+      } catch (mailError) {
+        await DeliveryOtp.deleteOne({ orderId });
+        console.error("[OTP EMAIL ERROR]", mailError);
 
-      return NextResponse.json({ success: true, message: "OTP sent successfully to " + customerEmail });
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Failed to send OTP email. Please try again.",
+          },
+          { status: 500 }
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: `OTP sent successfully to ${cleanEmail}`,
+      });
     }
 
+    // ---------------- VERIFY DELIVERY OTP ----------------
+
     if (action === "verify-otp") {
+      if (newStatus !== "Delivered") {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Use /api/delivery/orders/cancel and /api/delivery/orders/refund for cancellations.",
+          },
+          { status: 400 }
+        );
+      }
+
+      const providedOtp = sanitizeString(body?.otp);
+
+      if (!/^\d{6}$/.test(providedOtp)) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Enter a valid 6-digit OTP.",
+          },
+          { status: 400 }
+        );
+      }
+
       const otpRecord = await DeliveryOtp.findOne({ orderId });
-      const currentOtp = otpRecord?.otp ? String(otpRecord.otp).trim() : "";
-      const providedOtp = otp ? String(otp).trim() : "";
-      
-      if (!currentOtp || currentOtp !== providedOtp || Date.now() > otpRecord?.otpExpires || !newStatus) {
-        return NextResponse.json({ success: false, error: "Invalid or expired OTP, or missing status." }, { status: 400 });
+      if (!otpRecord) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "OTP not found. Please request a new OTP.",
+          },
+          { status: 400 }
+        );
       }
 
-      // STATE GUARD
-      if (newStatus === "Cancelled") {
-        if (["Refund Initiated", "Refunded", "Cancelled", "Refund Failed"].includes(order.status)) {
-          return NextResponse.json({ success: false, error: `Order is already in '${order.status}' state.` }, { status: 400 });
-        }
+      if (otpRecord.lockedUntil && new Date(otpRecord.lockedUntil) > now) {
+        const minutes = Math.ceil(
+          (new Date(otpRecord.lockedUntil) - now) / 60000
+        );
 
-        try {
-          const paymentId = order.razorpayPaymentId || order.paymentId;
-          if (paymentId) {
-            const refundAmount = Math.round(order.amount * 100);
-            
-            await razorpay.payments.refund(paymentId, {
-              amount: refundAmount,
-              speed: "optimum",
-              notes: {
-                reason: "Cancelled by delivery agent via secure OTP verification",
-                orderId: order._id.toString(),
-              },
-            }, {
-              headers: {
-                "X-Idempotency-Key": `delivery_cancel_${order._id.toString()}`
-              }
-            });
-          }
-        } catch (razorpayErr) {
-          console.error("[RAZORPAY REFUND ERROR]:", razorpayErr);
-        }
-
-        order.status = "Refund Initiated";
-      } else {
-        order.status = newStatus;
+        return NextResponse.json(
+          {
+            success: false,
+            error: `OTP locked. Try again after ${minutes} minute(s).`,
+          },
+          { status: 429 }
+        );
       }
+
+      if (!otpRecord.otpExpires || now > new Date(otpRecord.otpExpires)) {
+        await DeliveryOtp.deleteOne({ orderId });
+
+        return NextResponse.json(
+          {
+            success: false,
+            error: "OTP expired. Please request a new OTP.",
+          },
+          { status: 400 }
+        );
+      }
+
+      if (String(otpRecord.otp).trim() !== providedOtp) {
+        const attempts = (otpRecord.failedAttempts || 0) + 1;
+
+        if (attempts >= 3) {
+          otpRecord.failedAttempts = 0;
+          otpRecord.lockedUntil = new Date(now.getTime() + 30 * 60 * 1000);
+          await otpRecord.save();
+
+          return NextResponse.json(
+            {
+              success: false,
+              error: "Three incorrect attempts. Locked for 30 minutes.",
+            },
+            { status: 429 }
+          );
+        }
+
+        otpRecord.failedAttempts = attempts;
+        await otpRecord.save();
+
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Wrong OTP. ${3 - attempts} attempt(s) remaining.`,
+          },
+          { status: 400 }
+        );
+      }
+
+      order.status = "Delivered";
+      order.deliveredAt = now;
 
       await order.save();
       await DeliveryOtp.deleteOne({ orderId });
 
-      const successMessage = newStatus === "Cancelled"
-        ? "Order cancelled. Refund initiated to original payment method."
-        : "Order successfully marked as delivered!";
-
-      return NextResponse.json({ success: true, message: successMessage, order });
+      return NextResponse.json({
+        success: true,
+        stage: "delivered",
+        message: "OTP verified. Order successfully marked as delivered!",
+        order,
+      });
     }
 
-    return NextResponse.json({ success: false, error: "Invalid action" }, { status: 400 });
-  } catch (err) {
-    console.error("Delivery Action Error:", err);
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Invalid action.",
+      },
+      { status: 400 }
+    );
+  } catch (error) {
+    console.error("[DELIVERY API ERROR]", error);
+
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Failed to process delivery action.",
+      },
+      { status: 500 }
+    );
   }
 }
