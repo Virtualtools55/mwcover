@@ -1,0 +1,169 @@
+"use client";
+
+import { useState, useEffect, useCallback, useRef } from "react";
+import Link from "next/link";
+import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+
+export default function HomeBannerSlider() {
+  const [slides, setSlides] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const touchStartX = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadBanners = async () => {
+      try {
+        const res = await fetch("/api/banners", { cache: "no-store" });
+        const data = await res.json();
+        if (active && data.success && Array.isArray(data.banners)) {
+          setSlides(data.banners.slice(0, 3));
+        }
+      } catch (err) {
+        console.error("[HOME SLIDER FETCH ERROR]", err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    loadBanners();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const totalSlides = slides.length;
+
+  const goNext = useCallback(() => {
+    if (totalSlides <= 1) return;
+    setActiveIndex((prev) => (prev + 1) % totalSlides);
+  }, [totalSlides]);
+
+  const goPrev = useCallback(() => {
+    if (totalSlides <= 1) return;
+    setActiveIndex((prev) => (prev - 1 + totalSlides) % totalSlides);
+  }, [totalSlides]);
+
+  useEffect(() => {
+    if (totalSlides <= 1 || paused) return;
+
+    const timer = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % totalSlides);
+    }, 3500);
+
+    return () => clearInterval(timer);
+  }, [totalSlides, paused]);
+
+  const handleTouchStart = (e) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e) => {
+    if (touchStartX.current === null) return;
+    const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+    const diff = touchStartX.current - endX;
+    if (Math.abs(diff) > 40) {
+      diff > 0 ? goNext() : goPrev();
+    }
+    touchStartX.current = null;
+  };
+
+  if (loading) {
+    return (
+      <div className="w-full aspect-[4/3] sm:aspect-[16/9] md:aspect-[16/7] max-h-[460px] bg-[#111111] border border-zinc-800/90 flex items-center justify-center">
+        <Loader2 className="w-7 h-7 animate-spin text-yellow-400" />
+      </div>
+    );
+  }
+
+  if (totalSlides === 0) {
+    return null;
+  }
+
+  return (
+    <section
+      aria-label="Featured Banners"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      className="relative w-full overflow-hidden bg-[#0b0b0b] border border-zinc-800/90 shadow-xl group select-none"
+    >
+      <div
+        className="flex transition-transform duration-700 ease-in-out"
+        style={{ transform: `translateX(-${activeIndex * 100}%)` }}
+      >
+        {slides.map((slide, idx) => {
+          const desktopSrc = slide.imageUrl || slide.url || slide.image;
+          const mobileSrc = slide.mobileImageUrl || desktopSrc;
+
+          return (
+            <div
+              key={slide._id || idx}
+              className="w-full shrink-0 relative aspect-[4/3] sm:aspect-[16/9] md:aspect-[16/7] max-h-[460px]"
+            >
+              <Link href={slide.redirectUrl || "/collections"} className="block w-full h-full">
+                <picture className="block w-full h-full">
+                  <source media="(max-width: 639px)" srcSet={mobileSrc} />
+                  <img
+                    src={desktopSrc}
+                    alt={slide.title || `Banner slide ${idx + 1}`}
+                    className="w-full h-full object-cover object-center"
+                    loading={idx === 0 ? "eager" : "lazy"}
+                  />
+                </picture>
+                {slide.title && (
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-3.5 pb-10 sm:p-6 sm:pb-12">
+                    <p className="text-white text-sm sm:text-xl md:text-2xl font-extrabold tracking-tight drop-shadow-sm line-clamp-1">
+                      {slide.title}
+                    </p>
+                  </div>
+                )}
+              </Link>
+            </div>
+          );
+        })}
+      </div>
+
+      {totalSlides > 1 && (
+        <>
+          <button
+            type="button"
+            onClick={goPrev}
+            aria-label="Previous slide"
+            className="absolute left-2.5 sm:left-4 top-1/2 -translate-y-1/2 z-10 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#111111]/80 hover:bg-yellow-400 border border-zinc-700/80 hover:border-yellow-400 text-white hover:text-black flex items-center justify-center backdrop-blur-xs transition-all cursor-pointer active:scale-95"
+          >
+            <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={goNext}
+            aria-label="Next slide"
+            className="absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 z-10 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#111111]/80 hover:bg-yellow-400 border border-zinc-700/80 hover:border-yellow-400 text-white hover:text-black flex items-center justify-center backdrop-blur-xs transition-all cursor-pointer active:scale-95"
+          >
+            <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
+          </button>
+
+          <div className="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 bg-black/50 px-3 py-1.5 rounded-full border border-zinc-800/80 backdrop-blur-xs">
+            {slides.map((slide, idx) => (
+              <button
+                key={slide._id || idx}
+                type="button"
+                onClick={() => setActiveIndex(idx)}
+                aria-label={`Go to slide ${idx + 1}`}
+                className={`h-2 rounded-full transition-all cursor-pointer ${
+                  activeIndex === idx
+                    ? "w-6 bg-yellow-400"
+                    : "w-2 bg-zinc-500 hover:bg-zinc-300"
+                }`}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

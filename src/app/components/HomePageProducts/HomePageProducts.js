@@ -1,16 +1,21 @@
-// app/page.js
 "use client";
 
 import { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useSearchParams } from "next/navigation";
-import { Search, PackageOpen, ChevronLeft, ChevronRight, SlidersHorizontal, MoveRight, CheckCircle2, ShoppingBag } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  PackageOpen,
+  ChevronLeft,
+  ChevronRight,
+  SlidersHorizontal,
+  MoveRight,
+  CheckCircle2,
+} from "lucide-react";
 
 const CATEGORY_SECTIONS = [
   {
     mainTitle: "Mobile Covers",
-    categories: [{ label: "Mobile Covers", value: "mobile-cover" }]
+    categories: [{ label: "Mobile Covers", value: "mobile-cover" }],
   },
   {
     mainTitle: "Charging & Cables",
@@ -22,7 +27,7 @@ const CATEGORY_SECTIONS = [
       { label: "Wireless Charger", value: "wireless-charger" },
       { label: "Car Charger", value: "car-charger" },
       { label: "Multi-port Charger", value: "multi-port-charger" },
-    ]
+    ],
   },
   {
     mainTitle: "Audio & Sound",
@@ -33,7 +38,7 @@ const CATEGORY_SECTIONS = [
       { label: "Bluetooth Headphones", value: "bluetooth-headphones" },
       { label: "Portable Speaker", value: "portable-speaker" },
       { label: "AUX Cable", value: "aux-cable" },
-    ]
+    ],
   },
   {
     mainTitle: "Power Bank & Battery",
@@ -42,7 +47,7 @@ const CATEGORY_SECTIONS = [
       { label: "Battery", value: "battery" },
       { label: "Battery Charger", value: "battery-charger" },
       { label: "Wireless Power Bank", value: "wireless-power-bank" },
-    ]
+    ],
   },
   {
     mainTitle: "Stands & Holders",
@@ -52,7 +57,7 @@ const CATEGORY_SECTIONS = [
       { label: "Bike Mobile Holder", value: "bike-mobile-holder" },
       { label: "Magnetic Holder", value: "magnetic-holder" },
       { label: "Flexible Mobile Stand", value: "flexible-mobile-stand" },
-    ]
+    ],
   },
   {
     mainTitle: "Adapters & Converters",
@@ -63,7 +68,7 @@ const CATEGORY_SECTIONS = [
       { label: "HDMI Adapter", value: "hdmi-adapter" },
       { label: "USB Hub", value: "usb-hub" },
       { label: "Card Reader", value: "card-reader" },
-    ]
+    ],
   },
   {
     mainTitle: "Smart Gadgets",
@@ -73,7 +78,7 @@ const CATEGORY_SECTIONS = [
       { label: "Smart Tag", value: "smart-tag" },
       { label: "Bluetooth Tracker", value: "bluetooth-tracker" },
       { label: "Smart LED Gadgets", value: "smart-led-gadgets" },
-    ]
+    ],
   },
   {
     mainTitle: "Vlogging & Photography",
@@ -83,7 +88,7 @@ const CATEGORY_SECTIONS = [
       { label: "Ring Light", value: "ring-light" },
       { label: "Mobile Lens", value: "mobile-lens" },
       { label: "Phone Camera Accessories", value: "phone-camera-accessories" },
-    ]
+    ],
   },
   {
     mainTitle: "Mobile Gaming",
@@ -93,20 +98,17 @@ const CATEGORY_SECTIONS = [
       { label: "Gaming Finger Sleeve", value: "gaming-finger-sleeve" },
       { label: "Mobile Cooling Fan", value: "mobile-cooling-fan" },
       { label: "Gaming Headphones", value: "gaming-headphones" },
-    ]
-  }
+    ],
+  },
 ];
 
-// Professional Gen Z Skeleton Component for Loading State
 function ProductSkeleton() {
   return (
     <div className="bg-white border border-neutral-200/70 rounded-2xl overflow-hidden p-3 space-y-3 shadow-xs">
-      {/* Aspect Ratio Square Image Frame */}
       <div className="relative aspect-square w-full bg-neutral-200/60 rounded-xl overflow-hidden">
         <div className="absolute inset-0 -translate-x-full animate-[shimmer_1.6s_infinite] bg-gradient-to-r from-transparent via-white/40 to-transparent" />
       </div>
 
-      {/* Meta Text Skeleton Lines */}
       <div className="space-y-2">
         <div className="h-3.5 bg-neutral-200/80 rounded-md w-3/4 animate-pulse" />
         <div className="flex items-center gap-2">
@@ -115,7 +117,6 @@ function ProductSkeleton() {
         </div>
       </div>
 
-      {/* Buttons Skeleton */}
       <div className="grid grid-cols-2 gap-1.5 pt-1">
         <div className="h-8 bg-neutral-200/70 rounded-xl animate-pulse" />
         <div className="h-8 bg-amber-200/60 rounded-xl animate-pulse" />
@@ -124,13 +125,14 @@ function ProductSkeleton() {
   );
 }
 
-function HomeContent() {
+function HomePageProductsInner() {
   const searchParams = useSearchParams();
   const categoryParam = searchParams.get("category");
+  const initialSearchParam = searchParams.get("search") || "";
 
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(initialSearchParam);
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [toast, setToast] = useState({ show: false, message: "" });
 
@@ -145,6 +147,10 @@ function HomeContent() {
       setSelectedCategory(categoryParam);
     }
   }, [categoryParam]);
+
+  useEffect(() => {
+    setSearchQuery(searchParams.get("search") || "");
+  }, [searchParams]);
 
   const fetchProducts = async () => {
     try {
@@ -186,57 +192,29 @@ function HomeContent() {
     }
   };
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  // Pure client-side filtering on already loaded products (no extra API call)
   const filteredProducts = products.filter((product) => {
     const matchesSearch =
-      (product.title && product.title.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      (product.description && product.description.toLowerCase().includes(searchQuery.toLowerCase()));
-    const matchesCategory = selectedCategory === "all" || product.category === selectedCategory;
+      !normalizedQuery ||
+      (product.title && product.title.toLowerCase().includes(normalizedQuery)) ||
+      (product.description && product.description.toLowerCase().includes(normalizedQuery)) ||
+      (product.category && product.category.toLowerCase().includes(normalizedQuery));
+    const matchesCategory =
+      selectedCategory === "all" || product.category === selectedCategory;
     return matchesSearch && matchesCategory;
   });
 
   return (
     <div className="min-h-screen bg-[#FAF9F5] text-neutral-900 flex flex-col font-sans selection:bg-amber-400 selection:text-black relative">
-      
       {/* Top Announcement Bar */}
       <div className="bg-amber-400 text-neutral-950 text-[11px] sm:text-xs font-extrabold py-2 px-3 text-center tracking-wide shadow-xs">
-        ⚡ Minimum Order Quantity is 3 Items | Fast Shipping Across India 🚀
+        ⚡ Minimum Order Quantity is 3 Items | Fast Shipping Only Within 17 km of Pindrai 🚀
       </div>
 
-      {/* Header / Search Bar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-neutral-200 px-3 sm:px-6 py-3 flex items-center justify-between shadow-xs">
-        <div className="w-full max-w-2xl mx-auto flex items-center gap-3">
-          <div className="relative flex-1 flex items-center bg-neutral-50 focus-within:bg-white border border-neutral-200 focus-within:border-amber-400 focus-within:ring-4 focus-within:ring-amber-400/20 rounded-2xl px-3.5 py-2.5 transition-all duration-200">
-            <Search className="w-4 h-4 sm:w-5 sm:h-5 text-neutral-400 mr-2.5 shrink-0" />
-            <input
-              type="text"
-              placeholder="Search covers, chargers, earbuds, powerbanks..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-transparent text-xs sm:text-sm font-semibold text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery("")}
-                className="text-xs text-neutral-400 hover:text-neutral-600 bg-neutral-200 hover:bg-neutral-300 rounded-full px-2 py-0.5 ml-1.5 font-bold transition-colors cursor-pointer"
-              >
-                ✕
-              </button>
-            )}
-          </div>
-
-          <Link
-            href="/cart"
-            className="p-2.5 bg-amber-400 hover:bg-amber-300 border border-amber-500/50 rounded-2xl text-neutral-950 transition-all flex items-center justify-center shrink-0 shadow-sm active:scale-95 cursor-pointer"
-            title="View Cart"
-          >
-            <ShoppingBag className="w-5 h-5" />
-          </Link>
-        </div>
-      </header>
-
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-6 sm:space-y-10">
-
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 sm:space-y-10">
         {/* Category Navigation Bar */}
         <div className="space-y-2 bg-white p-3 rounded-2xl border border-neutral-200 shadow-sm">
           <div className="flex items-center justify-between px-1">
@@ -244,7 +222,7 @@ function HomeContent() {
               <SlidersHorizontal className="w-3.5 h-3.5 text-amber-500" />
               <span>Explore Categories</span>
             </div>
-            
+
             <div className="flex items-center gap-1 text-[11px] font-bold text-amber-800 bg-amber-400/15 px-2.5 py-0.5 rounded-full border border-amber-400/30">
               <span>Swipe</span>
               <MoveRight className="w-3 h-3" />
@@ -270,22 +248,22 @@ function HomeContent() {
                 type="button"
                 onClick={() => setSelectedCategory("all")}
                 className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 touch-manipulation ${
-                  selectedCategory === "all" 
-                    ? "bg-amber-400 text-neutral-950 shadow-md ring-2 ring-amber-400/50" 
+                  selectedCategory === "all"
+                    ? "bg-amber-400 text-neutral-950 shadow-md ring-2 ring-amber-400/50"
                     : "bg-neutral-50 text-neutral-700 hover:text-black border border-neutral-200"
                 }`}
               >
                 All Products
               </button>
 
-              {CATEGORY_SECTIONS.flatMap(s => s.categories).map((cat) => (
+              {CATEGORY_SECTIONS.flatMap((s) => s.categories).map((cat) => (
                 <button
                   key={cat.value}
                   type="button"
                   onClick={() => setSelectedCategory(cat.value)}
                   className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0 touch-manipulation ${
-                    selectedCategory === cat.value 
-                      ? "bg-amber-400 text-neutral-950 font-bold shadow-md ring-2 ring-amber-400/50" 
+                    selectedCategory === cat.value
+                      ? "bg-amber-400 text-neutral-950 font-bold shadow-md ring-2 ring-amber-400/50"
                       : "bg-neutral-50 text-neutral-700 hover:text-black border border-neutral-200"
                   }`}
                 >
@@ -305,10 +283,27 @@ function HomeContent() {
           </div>
         </div>
 
+        {/* Active Search Status Banner */}
+        {normalizedQuery && (
+          <div className="flex items-center justify-between bg-white px-4 py-2.5 rounded-2xl border border-neutral-200 text-xs">
+            <p className="font-semibold text-neutral-600">
+              Showing results for{" "}
+              <span className="font-black text-neutral-950">&ldquo;{searchQuery.trim()}&rdquo;</span>{" "}
+              ({filteredProducts.length})
+            </p>
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="text-amber-700 hover:text-amber-900 font-extrabold cursor-pointer"
+            >
+              Reset Search
+            </button>
+          </div>
+        )}
+
         {/* Products Listing Grid */}
         {loading ? (
           <div className="space-y-4">
-            {/* Professional Status Header while Loading */}
             <div className="flex items-center justify-between border-b border-neutral-200/80 pb-2.5">
               <div className="flex items-center gap-2">
                 <span className="relative flex h-2.5 w-2.5">
@@ -319,10 +314,8 @@ function HomeContent() {
                   Fetching Latest Arrivals...
                 </span>
               </div>
-             
             </div>
 
-            {/* 10-Card Responsive Skeleton Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-5">
               {Array.from({ length: 10 }).map((_, index) => (
                 <ProductSkeleton key={index} />
@@ -333,19 +326,27 @@ function HomeContent() {
           <div className="text-center py-16 border border-dashed border-neutral-300 bg-white rounded-3xl space-y-3 px-4 shadow-sm">
             <PackageOpen className="w-10 h-10 text-neutral-400 mx-auto" />
             <p className="text-neutral-800 text-sm font-bold">No products found in this section.</p>
-            <p className="text-neutral-400 text-xs">Try selecting 'All Products' or search for another keyword.</p>
+            <p className="text-neutral-400 text-xs">
+              Try selecting &apos;All Products&apos; or search for another keyword.
+            </p>
           </div>
-        ) : selectedCategory !== "all" || searchQuery !== "" ? (
+        ) : selectedCategory !== "all" || normalizedQuery !== "" ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-5">
             {filteredProducts.map((product) => (
-              <ProductCard key={product._id || product.id} product={product} onAddToCartSuccess={showToast} />
+              <ProductCard
+                key={product._id || product.id}
+                product={product}
+                onAddToCartSuccess={showToast}
+              />
             ))}
           </div>
         ) : (
           <div className="space-y-8 sm:space-y-12">
             {CATEGORY_SECTIONS.map((section, idx) => {
-              const sectionCategoryValues = section.categories.map(c => c.value);
-              const sectionProducts = products.filter(p => sectionCategoryValues.includes(p.category));
+              const sectionCategoryValues = section.categories.map((c) => c.value);
+              const sectionProducts = products.filter((p) =>
+                sectionCategoryValues.includes(p.category)
+              );
 
               if (sectionProducts.length === 0) return null;
 
@@ -363,7 +364,11 @@ function HomeContent() {
 
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-5">
                     {sectionProducts.map((product) => (
-                      <ProductCard key={product._id || product.id} product={product} onAddToCartSuccess={showToast} />
+                      <ProductCard
+                        key={product._id || product.id}
+                        product={product}
+                        onAddToCartSuccess={showToast}
+                      />
                     ))}
                   </div>
                 </div>
@@ -371,14 +376,13 @@ function HomeContent() {
             })}
           </div>
         )}
-
       </main>
 
       {/* Screen Centered Toast Notification */}
       <div
         className={`fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 transition-all duration-300 transform ${
-          toast.show 
-            ? "opacity-100 scale-100 pointer-events-auto" 
+          toast.show
+            ? "opacity-100 scale-100 pointer-events-auto"
             : "opacity-0 scale-90 pointer-events-none"
         }`}
       >
@@ -391,34 +395,35 @@ function HomeContent() {
           </span>
         </div>
       </div>
-
     </div>
   );
 }
 
-export default function HomePage() {
+export default function HomePageProducts() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-[#FAF9F5] flex items-center justify-center">
-        <div className="flex items-center gap-2 text-xs font-black uppercase text-neutral-500 tracking-wider">
-          <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
-          Initializing Store...
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#FAF9F5] flex items-center justify-center">
+          <div className="flex items-center gap-2 text-xs font-black uppercase text-neutral-500 tracking-wider">
+            <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+            Initializing Store...
+          </div>
         </div>
-      </div>
-    }>
-      <HomeContent />
+      }
+    >
+      <HomePageProductsInner />
     </Suspense>
   );
 }
 
-// Reusable Product Card Component
 function ProductCard({ product, onAddToCartSuccess }) {
   const router = useRouter();
   const [adding, setAdding] = useState(false);
 
   const origPrice = Number(product.originalPrice) || 0;
   const sellPrice = Number(product.price) || 0;
-  const discountPercent = origPrice > sellPrice ? Math.round(((origPrice - sellPrice) / origPrice) * 100) : 0;
+  const discountPercent =
+    origPrice > sellPrice ? Math.round(((origPrice - sellPrice) / origPrice) * 100) : 0;
 
   const productId = product._id || product.id;
 
@@ -427,7 +432,7 @@ function ProductCard({ product, onAddToCartSuccess }) {
   };
 
   const handleAddToCart = async (e) => {
-    e.stopPropagation(); // Prevents card click redirection when adding to bag
+    e.stopPropagation();
     e.preventDefault();
     setAdding(true);
 
@@ -464,7 +469,7 @@ function ProductCard({ product, onAddToCartSuccess }) {
   };
 
   return (
-    <div 
+    <div
       onClick={handleCardClick}
       className="bg-white border border-neutral-200/60 rounded-2xl overflow-hidden hover:border-amber-400 transition-all duration-200 group flex flex-col justify-between shadow-xs hover:shadow-lg w-full cursor-pointer"
     >
@@ -475,7 +480,8 @@ function ProductCard({ product, onAddToCartSuccess }) {
             alt={product.title || "Product"}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             onError={(e) => {
-              e.target.src = "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=500&auto=format&fit=crop&q=60";
+              e.target.src =
+                "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=500&auto=format&fit=crop&q=60";
             }}
           />
           {product.category && (
@@ -484,7 +490,6 @@ function ProductCard({ product, onAddToCartSuccess }) {
             </span>
           )}
 
-          {/* Discount Badge */}
           {discountPercent > 0 && (
             <span className="absolute top-2 right-2 bg-amber-400 text-neutral-950 text-[9px] font-black px-2 py-0.5 rounded-full shadow-sm">
               {discountPercent}% OFF
@@ -497,11 +502,12 @@ function ProductCard({ product, onAddToCartSuccess }) {
             {product.title}
           </h3>
 
-          {/* Dual Pricing Display: Selling Price & Strikethrough Red Original Price */}
           <div className="flex items-center gap-2">
             <span className="text-xs sm:text-sm font-black text-neutral-900">₹{sellPrice}</span>
             {origPrice > sellPrice && (
-              <span className="text-[11px] sm:text-xs text-rose-600 line-through font-mono">₹{origPrice}</span>
+              <span className="text-[11px] sm:text-xs text-rose-600 line-through font-mono">
+                ₹{origPrice}
+              </span>
             )}
           </div>
         </div>

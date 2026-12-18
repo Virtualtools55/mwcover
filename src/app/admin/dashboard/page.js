@@ -5,6 +5,7 @@ import AddProductForm from "@/app/components/AddProductsForm/AddProductsForm";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Add_Staff_Form from "@/app/components/Add_Staff_Form/Add_Staff_Form";
+import BannerUploadForm from "@/app/components/BannerUploadForm/BannerUploadForm";
 import { 
   LayoutDashboard, 
   PlusCircle, 
@@ -16,6 +17,7 @@ import {
   CheckCircle2, 
   AlertCircle
 } from "lucide-react";
+
 
 const CATEGORIES_LIST = [
   { group: "Charging", items: [
@@ -460,7 +462,9 @@ export default function AdminDashboardPage() {
             </div>
           </form>
         </div>
+        
 
+        <BannerUploadForm/>
         <Add_Staff_Form />
 
       </main>
