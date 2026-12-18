@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Search, ShoppingBag } from "lucide-react";
 
-export default function ProductSearchBar({
+function ProductSearchBarContent({
   searchQuery,
   onSearchChange,
   onClearSearch,
@@ -130,5 +130,55 @@ export default function ProductSearchBar({
         )}
       </div>
     </div>
+  );
+}
+
+function SearchBarFallback({ floating, placeholder, showCartButton, cartHref }) {
+  return (
+    <div
+      className={
+        floating
+          ? "sticky top-[76px] sm:top-[82px] md:top-[93px] z-30 px-4 sm:px-6 pt-2 pb-2 bg-[#FAF9F5]/95 backdrop-blur-md"
+          : "w-full"
+      }
+    >
+      <div className="w-full max-w-2xl mx-auto flex items-center gap-2.5 bg-white border border-neutral-200/90 rounded-2xl sm:rounded-3xl p-1.5 sm:p-2 shadow-lg shadow-neutral-900/10">
+        <div className="relative flex-1 flex items-center bg-neutral-50 rounded-xl sm:rounded-2xl px-3.5 py-2">
+          <Search className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 mr-2.5 shrink-0" />
+          <input
+            type="text"
+            disabled
+            placeholder={placeholder}
+            className="w-full bg-transparent text-xs sm:text-sm font-semibold text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
+          />
+        </div>
+        {showCartButton && (
+          <Link
+            href={cartHref}
+            className="p-2.5 bg-amber-400 rounded-xl sm:rounded-2xl text-neutral-950 flex items-center justify-center shrink-0"
+            title="View Cart"
+          >
+            <ShoppingBag className="w-5 h-5" />
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function ProductSearchBar(props) {
+  return (
+    <Suspense
+      fallback={
+        <SearchBarFallback
+          floating={props.floating ?? true}
+          placeholder={props.placeholder ?? "Search covers, chargers, earbuds, powerbanks..."}
+          showCartButton={props.showCartButton ?? true}
+          cartHref={props.cartHref ?? "/cart"}
+        />
+      }
+    >
+      <ProductSearchBarContent {...props} />
+    </Suspense>
   );
 }
