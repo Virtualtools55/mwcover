@@ -18,8 +18,12 @@ export default function HomeBannerSlider() {
       try {
         const res = await fetch("/api/banners", { cache: "no-store" });
         const data = await res.json();
-        if (active && data.success && Array.isArray(data.banners)) {
-          setSlides(data.banners.slice(0, 3));
+        if (active && res.ok && data.success && Array.isArray(data.banners)) {
+          const validSlides = data.banners
+            .filter((s) => s?.imageUrl || s?.url || s?.image)
+            .slice(0, 3);
+          setSlides(validSlides);
+          setActiveIndex(0);
         }
       } catch (err) {
         console.error("[HOME SLIDER FETCH ERROR]", err);
@@ -82,6 +86,8 @@ export default function HomeBannerSlider() {
     return null;
   }
 
+  const safeIndex = activeIndex % totalSlides;
+
   return (
     <section
       aria-label="Featured Banners"
@@ -93,7 +99,7 @@ export default function HomeBannerSlider() {
     >
       <div
         className="flex transition-transform duration-700 ease-in-out"
-        style={{ transform: `translateX(-${activeIndex * 100}%)` }}
+        style={{ transform: `translateX(-${safeIndex * 100}%)` }}
       >
         {slides.map((slide, idx) => {
           const desktopSrc = slide.imageUrl || slide.url || slide.image;
@@ -112,10 +118,11 @@ export default function HomeBannerSlider() {
                     alt={slide.title || `Banner slide ${idx + 1}`}
                     className="w-full h-full object-cover object-center"
                     loading={idx === 0 ? "eager" : "lazy"}
+                    decoding={idx === 0 ? "sync" : "async"}
                   />
                 </picture>
                 {slide.title && (
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-3.5 pb-10 sm:p-6 sm:pb-12">
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-3.5 pb-10 sm:p-6 sm:pb-12">
                     <p className="text-white text-sm sm:text-xl md:text-2xl font-extrabold tracking-tight drop-shadow-sm line-clamp-1">
                       {slide.title}
                     </p>
@@ -155,7 +162,7 @@ export default function HomeBannerSlider() {
                 onClick={() => setActiveIndex(idx)}
                 aria-label={`Go to slide ${idx + 1}`}
                 className={`h-2 rounded-full transition-all cursor-pointer ${
-                  activeIndex === idx
+                  safeIndex === idx
                     ? "w-6 bg-yellow-400"
                     : "w-2 bg-zinc-500 hover:bg-zinc-300"
                 }`}

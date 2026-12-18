@@ -33,6 +33,27 @@ function validateImageFile(file, label) {
   return null;
 }
 
+function sanitizeRedirectUrl(rawUrl) {
+  const trimmed = String(rawUrl || "").trim();
+  if (!trimmed) return "/collections";
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.toString();
+    }
+  } catch {
+    // ignore invalid URL
+  }
+  return "/collections";
+}
+
+function normalizeOrder(rawOrder) {
+  const num = Number(rawOrder);
+  if (!Number.isFinite(num)) return 1;
+  return Math.min(3, Math.max(1, Math.round(num)));
+}
+
 async function uploadToImageKit(imagekit, file, prefix) {
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
@@ -78,9 +99,8 @@ export async function POST(req) {
     const file = formData.get("image");
     const mobileFile = formData.get("mobileImage");
     const title = String(formData.get("title") || "").trim();
-    const redirectUrl = String(formData.get("redirectUrl") || "/collections").trim();
-    const parsedOrder = Number(formData.get("order"));
-    const order = Number.isFinite(parsedOrder) ? parsedOrder : 0;
+    const redirectUrl = sanitizeRedirectUrl(formData.get("redirectUrl"));
+    const order = normalizeOrder(formData.get("order"));
 
     const desktopError = validateImageFile(file, "Desktop banner");
     if (desktopError) {
@@ -106,6 +126,12 @@ export async function POST(req) {
 
     if (hasMobileFile) {
       mobileUpload = await uploadToImageKit(imagekit, mobileFile, "mobile");
+      if (!mobileUpload?.url) {
+        return NextResponse.json(
+          { success: false, error: "ImageKit did not return a mobile image URL." },
+          { status: 502 }
+        );
+      }
     }
 
     const banner = await BannerSlider.create({
@@ -114,7 +140,7 @@ export async function POST(req) {
       fileId: desktopUpload.fileId || "",
       mobileImageUrl: mobileUpload?.url || "",
       mobileFileId: mobileUpload?.fileId || "",
-      redirectUrl: redirectUrl || "/collections",
+      redirectUrl,
       order,
       isActive: true,
     });
@@ -130,7 +156,6 @@ export async function POST(req) {
   } catch (error) {
     console.error("[POST BANNER ERROR]", error);
 
-    // Best-effort cleanup if DB save failed after ImageKit upload
     if (imagekit) {
       for (const fileId of [desktopUpload?.fileId, mobileUpload?.fileId].filter(Boolean)) {
         try {

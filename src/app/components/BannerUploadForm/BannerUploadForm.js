@@ -17,6 +17,7 @@ import {
 
 const DESKTOP_SPEC = { width: 1600, height: 700, label: "1600 × 700 px (Wide Hero)" };
 const MOBILE_SPEC = { width: 1200, height: 800, label: "1200 × 800 px (Mobile Safe)" };
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
 export default function BannerUploadForm({ onSuccess }) {
   const [title, setTitle] = useState("");
@@ -41,7 +42,7 @@ export default function BannerUploadForm({ onSuccess }) {
   const [loadingBanners, setLoadingBanners] = useState(true);
   const [deletingId, setDeletingId] = useState(null);
 
-  const fetchBanners = useCallback(async () => {
+  const fetchBanners = useCallback(async ({ showError = true } = {}) => {
     setLoadingBanners(true);
     try {
       const res = await fetch("/api/banners", { cache: "no-store" });
@@ -55,7 +56,9 @@ export default function BannerUploadForm({ onSuccess }) {
         setBanners([...list].sort((a, b) => (a.order ?? 99) - (b.order ?? 99)));
       }
     } catch {
-      setFeedback({ type: "error", text: "Failed to load saved banner slides." });
+      if (showError) {
+        setFeedback({ type: "error", text: "Failed to load saved banner slides." });
+      }
     } finally {
       setLoadingBanners(false);
     }
@@ -68,14 +71,9 @@ export default function BannerUploadForm({ onSuccess }) {
   useEffect(() => {
     return () => {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
-    };
-  }, [previewUrl]);
-
-  useEffect(() => {
-    return () => {
       if (mobilePreviewUrl) URL.revokeObjectURL(mobilePreviewUrl);
     };
-  }, [mobilePreviewUrl]);
+  }, [previewUrl, mobilePreviewUrl]);
 
   const inspectImage = (selectedFile, url, setter) => {
     const img = new Image();
@@ -115,6 +113,11 @@ export default function BannerUploadForm({ onSuccess }) {
     clearDesktopFile();
 
     if (!selected) return;
+    if (selected.size > MAX_FILE_BYTES) {
+      setFeedback({ type: "error", text: "Desktop banner must be 5 MB or smaller." });
+      return;
+    }
+
     setFile(selected);
     const url = URL.createObjectURL(selected);
     setPreviewUrl(url);
@@ -127,6 +130,11 @@ export default function BannerUploadForm({ onSuccess }) {
     clearMobileFile();
 
     if (!selected) return;
+    if (selected.size > MAX_FILE_BYTES) {
+      setFeedback({ type: "error", text: "Mobile banner must be 5 MB or smaller." });
+      return;
+    }
+
     setMobileFile(selected);
     const url = URL.createObjectURL(selected);
     setMobilePreviewUrl(url);
@@ -166,7 +174,7 @@ export default function BannerUploadForm({ onSuccess }) {
       clearDesktopFile();
       clearMobileFile();
 
-      await fetchBanners();
+      await fetchBanners({ showError: false });
       onSuccess?.(data.banner);
     } catch {
       setFeedback({ type: "error", text: "Network error while uploading banner." });
@@ -491,7 +499,7 @@ export default function BannerUploadForm({ onSuccess }) {
 
           <button
             type="button"
-            onClick={fetchBanners}
+            onClick={() => fetchBanners()}
             disabled={loadingBanners}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-zinc-200 cursor-pointer disabled:opacity-50"
           >
