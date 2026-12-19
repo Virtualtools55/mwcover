@@ -6,12 +6,19 @@ import connectDB from "@/lib/db";
 import Order from "@/models/order";
 import User from "@/models/User";
 import Cart from "@/models/Cart";
-import Product from "@/models/Product"; // <-- Database product prices verify karne ke liye
+import Product from "@/models/Product";
 
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET,
-});
+const MIN_ORDER_ITEMS = 2;
+
+function getRazorpayClient() {
+  if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+    throw new Error("Razorpay environment variables are not configured.");
+  }
+  return new Razorpay({
+    key_id: process.env.RAZORPAY_KEY_ID,
+    key_secret: process.env.RAZORPAY_KEY_SECRET,
+  });
+}
 
 export async function POST(req) {
   try {
@@ -55,7 +62,11 @@ export async function POST(req) {
       );
     }
 
-    const userPhone = dbUser.mobile ? String(dbUser.mobile) : (dbUser.phone ? String(dbUser.phone) : "N/A");
+    const userPhone = dbUser.mobile
+      ? String(dbUser.mobile)
+      : dbUser.phone
+      ? String(dbUser.phone)
+      : "N/A";
     const userAddress = dbUser.address || "N/A";
     const userPincode = dbUser.pincode ? String(dbUser.pincode) : "N/A";
 
@@ -68,20 +79,23 @@ export async function POST(req) {
       );
     }
 
-    // 4. Server-Side MOQ Validation (Strictly >= 3 items)
-    const totalQuantity = cartItems.reduce((acc, item) => acc + (Number(item.quantity) || 1), 0);
-    if (totalQuantity < 3) {
+    // 4. Server-Side MOQ Validation (Strictly >= 2 items)
+    const totalQuantity = cartItems.reduce(
+      (acc, item) => acc + (Number(item.quantity) || 1),
+      0
+    );
+    if (totalQuantity < MIN_ORDER_ITEMS) {
       return NextResponse.json(
-        { 
-          success: false, 
-          error: "Security Alert: Minimum order quantity of 3 items is required to process checkout." 
-        }, 
+        {
+          success: false,
+          error: `Security Alert: Minimum order quantity of ${MIN_ORDER_ITEMS} items is required to process checkout.`,
+        },
         { status: 400 }
       );
     }
 
     // 5. Secure Price Verification & Subtotal Calculation via Database Products
-    let verifiedProducts = [];
+    const verifiedProducts = [];
     let calculatedSubtotal = 0;
 
     for (const cartItem of cartItems) {
@@ -107,7 +121,7 @@ export async function POST(req) {
       verifiedProducts.push({
         productId: productDoc._id,
         title: productDoc.title,
-        price: verifiedPrice, // <-- Database verified price
+        price: verifiedPrice,
         imageUrl: productDoc.imageUrl || productDoc.image || "",
         quantity: itemQty,
       });
@@ -116,6 +130,7 @@ export async function POST(req) {
     const finalAmount = calculatedSubtotal; // Free shipping model
 
     // 6. Create Razorpay Order with Server-Calculated Amount
+    const razorpay = getRazorpayClient();
     const options = {
       amount: Math.round(finalAmount * 100), // Amount in paise
       currency: "INR",
@@ -130,8 +145,8 @@ export async function POST(req) {
       phone: userPhone,
       address: userAddress,
       pincode: userPincode,
-      products: verifiedProducts, // Store server-verified products & prices
-      amount: finalAmount,        // Store server-verified total amount
+      products: verifiedProducts,
+      amount: finalAmount,
       razorpayOrderId: razorpayOrder.id,
       status: "Pending",
     });

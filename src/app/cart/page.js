@@ -1,4 +1,3 @@
-// app/cart/page.jsx
 "use client";
 
 import { useState, useEffect } from "react";
@@ -6,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ShoppingBag, Trash2, Loader2, Zap, AlertCircle, CheckCircle2 } from "lucide-react";
 import { startRazorpayPayment } from "@/utils/payment";
+
+const MIN_CART_ITEMS = 2;
 
 export default function CartPage() {
   const router = useRouter();
@@ -17,7 +18,7 @@ export default function CartPage() {
   const fetchCartItems = async () => {
     try {
       const res = await fetch("/api/cart");
-      
+
       if (res.status === 401) {
         router.push("/auth/signin");
         return;
@@ -63,20 +64,20 @@ export default function CartPage() {
 
   // Total quantity count across all cart items
   const totalQuantity = cart.reduce((acc, item) => acc + (Number(item.quantity) || 1), 0);
-  const isMinQuantityMet = totalQuantity >= 3;
+  const isMinQuantityMet = totalQuantity >= MIN_CART_ITEMS;
 
   const subtotal = cart.reduce((acc, item) => {
     const price = Number(item.price) || 0;
     const qty = Number(item.quantity) || 1;
     return acc + price * qty;
   }, 0);
-  
+
   const shipping = 0;
   const total = subtotal + shipping;
 
   const handleCartCheckout = () => {
     if (!isMinQuantityMet) {
-      showToast("⚠️ Minimum 3 items required! Vibe check failed.");
+      showToast(`⚠️ Minimum ${MIN_CART_ITEMS} items required! Vibe check failed.`);
       return;
     }
     if (cart.length === 0) return;
@@ -97,7 +98,13 @@ export default function CartPage() {
     });
   };
 
-  if (loading) return <div className="min-h-screen bg-neutral-50 flex items-center justify-center text-xs font-bold text-neutral-600">Loading cart collection...</div>;
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-neutral-50 flex items-center justify-center text-xs font-bold text-neutral-600">
+        Loading cart collection...
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-neutral-50 text-neutral-900 px-4 sm:px-8 py-10 pb-28 relative">
@@ -107,21 +114,40 @@ export default function CartPage() {
           <div className="bg-white rounded-3xl p-12 text-center border border-neutral-200">
             <ShoppingBag className="w-12 h-12 text-neutral-300 mx-auto mb-3" />
             <p className="text-xs text-neutral-500 mb-4 font-bold">Your cart collection is empty.</p>
-            <Link href="/" className="px-6 py-3 bg-neutral-900 text-white rounded-2xl text-xs font-bold inline-block">Explore Drops</Link>
+            <Link href="/" className="px-6 py-3 bg-neutral-900 text-white rounded-2xl text-xs font-bold inline-block">
+              Explore Drops
+            </Link>
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <div className="lg:col-span-2 flex flex-col gap-4">
               {cart.map((item) => (
-                <div key={item._id} className="bg-white rounded-2xl p-4 border border-neutral-200 flex items-center justify-between gap-4">
+                <div
+                  key={item._id}
+                  className="bg-white rounded-2xl p-4 border border-neutral-200 flex items-center justify-between gap-4"
+                >
                   <div className="flex items-center gap-4">
-                    <img src={item.imageUrl} alt={item.title} className="w-16 h-16 object-contain bg-neutral-100 rounded-xl p-1 shrink-0" />
+                    <img
+                      src={item.imageUrl}
+                      alt={item.title}
+                      className="w-16 h-16 object-contain bg-neutral-100 rounded-xl p-1 shrink-0"
+                    />
                     <div>
                       <h4 className="text-xs font-bold line-clamp-1">{item.title}</h4>
-                      <p className="text-xs font-black mt-1">₹{item.price} {item.quantity > 1 && <span className="text-[10px] text-neutral-400 font-normal">× {item.quantity}</span>}</p>
+                      <p className="text-xs font-black mt-1">
+                        ₹{item.price}{" "}
+                        {item.quantity > 1 && (
+                          <span className="text-[10px] text-neutral-400 font-normal">
+                            × {item.quantity}
+                          </span>
+                        )}
+                      </p>
                     </div>
                   </div>
-                  <button onClick={() => removeItem(item._id)} className="p-2 text-rose-500 hover:bg-rose-50 rounded-xl transition-colors shrink-0 cursor-pointer">
+                  <button
+                    onClick={() => removeItem(item._id)}
+                    className="p-2 text-rose-500 hover:bg-rose-50 rounded-xl transition-colors shrink-0 cursor-pointer"
+                  >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
@@ -130,19 +156,34 @@ export default function CartPage() {
 
             <div className="bg-white rounded-3xl border border-neutral-200 p-6 h-fit space-y-4">
               <h3 className="text-sm font-black pb-3 border-b border-neutral-100">Order Summary</h3>
-              
+
               {!isMinQuantityMet && (
                 <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-start gap-2.5 text-amber-800 text-[11px] font-semibold leading-relaxed">
                   <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                  <span>Add {3 - totalQuantity} more item(s) to unlock checkout (Min MOQ: 3 items).</span>
+                  <span>
+                    Add {MIN_CART_ITEMS - totalQuantity} more item(s) to unlock checkout (Min MOQ:{" "}
+                    {MIN_CART_ITEMS} items).
+                  </span>
                 </div>
               )}
 
-              <div className="flex justify-between text-xs"><span>Total Items</span><span className="font-bold">{totalQuantity}</span></div>
-              <div className="flex justify-between text-xs"><span>Subtotal</span><span className="font-bold">₹{subtotal}</span></div>
-              <div className="flex justify-between text-xs pb-3 border-b border-neutral-100"><span>Shipping</span><span className="font-bold text-emerald-600">FREE</span></div>
-              <div className="flex justify-between text-sm font-black mb-4"><span>Total</span><span>₹{total}</span></div>
-              
+              <div className="flex justify-between text-xs">
+                <span>Total Items</span>
+                <span className="font-bold">{totalQuantity}</span>
+              </div>
+              <div className="flex justify-between text-xs">
+                <span>Subtotal</span>
+                <span className="font-bold">₹{subtotal}</span>
+              </div>
+              <div className="flex justify-between text-xs pb-3 border-b border-neutral-100">
+                <span>Shipping</span>
+                <span className="font-bold text-emerald-600">FREE</span>
+              </div>
+              <div className="flex justify-between text-sm font-black mb-4">
+                <span>Total</span>
+                <span>₹{total}</span>
+              </div>
+
               <button
                 onClick={handleCartCheckout}
                 disabled={checkoutLoading}
@@ -165,8 +206,8 @@ export default function CartPage() {
       {/* Screen Centered Modern Custom Toast Notification */}
       <div
         className={`fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 transition-all duration-300 transform ${
-          toast.show 
-            ? "opacity-100 scale-100 pointer-events-auto" 
+          toast.show
+            ? "opacity-100 scale-100 pointer-events-auto"
             : "opacity-0 scale-90 pointer-events-none"
         }`}
       >
