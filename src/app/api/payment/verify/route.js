@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import connectDB from "@/lib/db";
 import Order from "@/models/order";
 import Cart from "@/models/Cart";
+import Product from "@/models/Product";
 
 function verifySignatureTimingSafe(expectedHex, actualHex) {
   if (typeof expectedHex !== "string" || typeof actualHex !== "string") return false;
@@ -27,10 +28,10 @@ export async function POST(req) {
       status,
     } = body || {};
 
-    // Auth check (optional strictness: ensure logged-in session owns the order)
     const cookieStore = await cookies();
     const token = cookieStore.get("token")?.value;
     let authUserId = null;
+
     if (token && process.env.JWT_SECRET) {
       try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
@@ -43,7 +44,6 @@ export async function POST(req) {
       }
     }
 
-    // 1. Handle payment dismissal / failure case from frontend modal ondismiss
     if (status === "Failed") {
       const filter = dbOrderId ? { _id: dbOrderId } : { razorpayOrderId };
       if (dbOrderId || razorpayOrderId) {
@@ -58,7 +58,6 @@ export async function POST(req) {
       return NextResponse.json({ success: true, message: "Order marked as failed" });
     }
 
-    // 2. Validate essential Razorpay signature parameters
     if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
       return NextResponse.json(
         { success: false, error: "Missing payment verification parameters" },
@@ -73,7 +72,6 @@ export async function POST(req) {
       );
     }
 
-    // 3. Cryptographic Signature Verification (HMAC SHA256)
     const generatedSignature = crypto
       .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
       .update(`${razorpayOrderId}|${razorpayPaymentId}`)
@@ -89,7 +87,6 @@ export async function POST(req) {
       );
     }
 
-    // 4. Locate order & verify ownership
     const order = dbOrderId
       ? await Order.findById(dbOrderId)
       : await Order.findOne({ razorpayOrderId });
@@ -112,18 +109,69 @@ export async function POST(req) {
       return NextResponse.json({ success: false, error: "Forbidden." }, { status: 403 });
     }
 
-    // 5. Idempotent Paid update
     const wasAlreadyPaid = order.status === "Paid";
-    order.razorpayPaymentId = razorpayPaymentId;
-    order.status = "Paid";
-    await order.save();
 
-    // 6. Clear user cart upon successful payment verification
+    // Atomic claim to prevent double stock deduction on retries/webhooks
+    const claimedOrder = await Order.findOneAndUpdate(
+      { _id: order._id, stockDeducted: { $ne: true } },
+      {
+        $set: {
+          razorpayPaymentId,
+          status: "Paid",
+          stockDeducted: true,
+        },
+      },
+      { new: true }
+    );
+
+    const appliedUpdates = [];
+
+    if (claimedOrder) {
+      for (const item of claimedOrder.products || []) {
+        const qty = Number(item.quantity) || 1;
+        const updatedProduct = await Product.findOneAndUpdate(
+          { _id: item.productId, quantity: { $gte: qty } },
+          { $inc: { quantity: -qty } },
+          { new: true }
+        );
+
+        if (!updatedProduct) {
+          // Fallback clamp to 0 if concurrent order already depleted stock
+          const clamped = await Product.findOneAndUpdate(
+            { _id: item.productId },
+            { $set: { quantity: 0 } },
+            { new: true }
+          );
+          appliedUpdates.push({
+            productId: item.productId,
+            requestedQty: qty,
+            shortfall: true,
+            remainingQuantity: clamped?.quantity ?? 0,
+          });
+        } else {
+          appliedUpdates.push({
+            productId: item.productId,
+            requestedQty: qty,
+            shortfall: false,
+            remainingQuantity: updatedProduct.quantity,
+          });
+        }
+      }
+    } else {
+      order.razorpayPaymentId = razorpayPaymentId;
+      order.status = "Paid";
+      await order.save();
+    }
+
     if (!wasAlreadyPaid && order.userId && order.userId !== "guest_user") {
       await Cart.deleteMany({ userId: order.userId });
     }
 
-    return NextResponse.json({ success: true, order });
+    return NextResponse.json({
+      success: true,
+      order: claimedOrder || order,
+      stockUpdates: appliedUpdates,
+    });
   } catch (err) {
     console.error("Secure payment verification error:", err);
     return NextResponse.json(

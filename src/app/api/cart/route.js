@@ -4,20 +4,18 @@ import connectDB from "@/lib/db";
 import Cart from "@/models/Cart";
 import Product from "@/models/Product";
 
-// Helper function to extract userId from JWT cookie
 function getUserIdFromToken(request) {
   try {
     const token = request.cookies.get("token")?.value;
     if (!token) return null;
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    return decoded.userId || null;
-  } catch (error) {
+    return decoded.userId || decoded.id || decoded._id || null;
+  } catch {
     return null;
   }
 }
 
-// GET: Fetch cart items for the authenticated user
 export async function GET(request) {
   try {
     const userId = getUserIdFromToken(request);
@@ -36,7 +34,6 @@ export async function GET(request) {
   }
 }
 
-// POST: Add or update cart item securely using Database Price Verification
 export async function POST(request) {
   try {
     const userId = getUserIdFromToken(request);
@@ -49,6 +46,7 @@ export async function POST(request) {
 
     await connectDB();
     const { productId, quantity = 1 } = await request.json();
+    const addQty = Number(quantity);
 
     if (!productId) {
       return NextResponse.json(
@@ -57,7 +55,13 @@ export async function POST(request) {
       );
     }
 
-    // Fetch authentic product from database to prevent price tampering
+    if (!Number.isInteger(addQty) || addQty <= 0) {
+      return NextResponse.json(
+        { success: false, error: "Quantity must be at least 1." },
+        { status: 400 }
+      );
+    }
+
     const productData = await Product.findById(productId);
     if (!productData) {
       return NextResponse.json(
@@ -66,9 +70,16 @@ export async function POST(request) {
       );
     }
 
-    // Strict Price Validation: Reject zero or invalid prices
+    const availableStock = Number(productData.quantity ?? 0);
+    if (availableStock <= 0) {
+      return NextResponse.json(
+        { success: false, error: `${productData.title} is Sold Out.` },
+        { status: 400 }
+      );
+    }
+
     const authenticPrice = Number(productData.price);
-    if (isNaN(authenticPrice) || authenticPrice <= 0) {
+    if (Number.isNaN(authenticPrice) || authenticPrice <= 0) {
       return NextResponse.json(
         { success: false, error: "Invalid product pricing configured in database." },
         { status: 400 }
@@ -78,24 +89,43 @@ export async function POST(request) {
     const authenticTitle = productData.title;
     const authenticImage = productData.imageUrl || productData.image;
 
-    // Check if the product already exists in user's cart
     const existingItem = await Cart.findOne({ userId, productId });
 
     if (existingItem) {
-      existingItem.quantity += Number(quantity) || 1;
-      existingItem.price = authenticPrice; // Sync with latest authentic price
+      const nextQty = (Number(existingItem.quantity) || 0) + addQty;
+      if (nextQty > availableStock) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Only ${availableStock} unit(s) available in stock for ${authenticTitle}.`,
+          },
+          { status: 400 }
+        );
+      }
+
+      existingItem.quantity = nextQty;
+      existingItem.price = authenticPrice;
       await existingItem.save();
       return NextResponse.json({ success: true, data: existingItem }, { status: 200 });
     }
 
-    // Create new cart entry with server-verified data
+    if (addQty > availableStock) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Only ${availableStock} unit(s) available in stock for ${authenticTitle}.`,
+        },
+        { status: 400 }
+      );
+    }
+
     const newItem = await Cart.create({
       userId,
       productId,
       title: authenticTitle,
       price: authenticPrice,
       imageUrl: authenticImage,
-      quantity: Number(quantity) || 1,
+      quantity: addQty,
     });
 
     return NextResponse.json({ success: true, data: newItem }, { status: 200 });
@@ -104,7 +134,6 @@ export async function POST(request) {
   }
 }
 
-// DELETE: Remove specific cart item belonging to the user
 export async function DELETE(request) {
   try {
     const userId = getUserIdFromToken(request);

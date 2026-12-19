@@ -13,93 +13,66 @@ import {
 } from "lucide-react";
 
 const CATEGORY_SECTIONS = [
-  {
-    mainTitle: "Mobile Covers",
-    categories: [{ label: "Mobile Covers", value: "mobile-cover" }],
-  },
-  {
-    mainTitle: "Charging & Cables",
-    categories: [
-      { label: "Micro Cable", value: "micro-cable" },
-      { label: "Type-C Cable", value: "type-c-cable" },
-      { label: "Lightning Cable", value: "lightning-cable" },
-      { label: "Fast Charger", value: "fast-charger" },
-      { label: "Wireless Charger", value: "wireless-charger" },
-      { label: "Car Charger", value: "car-charger" },
-      { label: "Multi-port Charger", value: "multi-port-charger" },
-    ],
-  },
-  {
-    mainTitle: "Audio & Sound",
-    categories: [
-      { label: "TWS Earbuds", value: "tws-earbuds" },
-      { label: "Neckband", value: "neckband" },
-      { label: "Wired Earphones", value: "wired-earphones" },
-      { label: "Bluetooth Headphones", value: "bluetooth-headphones" },
-      { label: "Portable Speaker", value: "portable-speaker" },
-      { label: "AUX Cable", value: "aux-cable" },
-    ],
-  },
-  {
-    mainTitle: "Power Bank & Battery",
-    categories: [
-      { label: "Power Bank", value: "power-bank" },
-      { label: "Battery", value: "battery" },
-      { label: "Battery Charger", value: "battery-charger" },
-      { label: "Wireless Power Bank", value: "wireless-power-bank" },
-    ],
-  },
-  {
-    mainTitle: "Stands & Holders",
-    categories: [
-      { label: "Desk Mobile Stand", value: "desk-mobile-stand" },
-      { label: "Car Mobile Holder", value: "car-mobile-holder" },
-      { label: "Bike Mobile Holder", value: "bike-mobile-holder" },
-      { label: "Magnetic Holder", value: "magnetic-holder" },
-      { label: "Flexible Mobile Stand", value: "flexible-mobile-stand" },
-    ],
-  },
-  {
-    mainTitle: "Adapters & Converters",
-    categories: [
-      { label: "OTG Cable", value: "otg-cable" },
-      { label: "Type-C to USB Converter", value: "type-c-to-usb-converter" },
-      { label: "Type-C to 3.5mm Converter", value: "type-c-to-3.5mm-converter" },
-      { label: "HDMI Adapter", value: "hdmi-adapter" },
-      { label: "USB Hub", value: "usb-hub" },
-      { label: "Card Reader", value: "card-reader" },
-    ],
-  },
-  {
-    mainTitle: "Smart Gadgets",
-    categories: [
-      { label: "Smartwatch", value: "smartwatch" },
-      { label: "Fitness Band", value: "fitness-band" },
-      { label: "Smart Tag", value: "smart-tag" },
-      { label: "Bluetooth Tracker", value: "bluetooth-tracker" },
-      { label: "Smart LED Gadgets", value: "smart-led-gadgets" },
-    ],
-  },
-  {
-    mainTitle: "Vlogging & Photography",
-    categories: [
-      { label: "Selfie Stick", value: "selfie-stick" },
-      { label: "Tripod", value: "tripod" },
-      { label: "Ring Light", value: "ring-light" },
-      { label: "Mobile Lens", value: "mobile-lens" },
-      { label: "Phone Camera Accessories", value: "phone-camera-accessories" },
-    ],
-  },
-  {
-    mainTitle: "Mobile Gaming",
-    categories: [
-      { label: "Mobile Gaming Controller", value: "mobile-gaming-controller" },
-      { label: "Gaming Trigger", value: "gaming-trigger" },
-      { label: "Gaming Finger Sleeve", value: "gaming-finger-sleeve" },
-      { label: "Mobile Cooling Fan", value: "mobile-cooling-fan" },
-      { label: "Gaming Headphones", value: "gaming-headphones" },
-    ],
-  },
+  { mainTitle: "Mobile Covers", categories: [{ label: "Mobile Covers", value: "mobile-cover" }] },
+  { mainTitle: "Charging & Cables", categories: [
+    { label: "Micro Cable", value: "micro-cable" },
+    { label: "Type-C Cable", value: "type-c-cable" },
+    { label: "Lightning Cable", value: "lightning-cable" },
+    { label: "Fast Charger", value: "fast-charger" },
+    { label: "Wireless Charger", value: "wireless-charger" },
+    { label: "Car Charger", value: "car-charger" },
+    { label: "Multi-port Charger", value: "multi-port-charger" },
+  ]},
+  { mainTitle: "Audio & Sound", categories: [
+    { label: "TWS Earbuds", value: "tws-earbuds" },
+    { label: "Neckband", value: "neckband" },
+    { label: "Wired Earphones", value: "wired-earphones" },
+    { label: "Bluetooth Headphones", value: "bluetooth-headphones" },
+    { label: "Portable Speaker", value: "portable-speaker" },
+    { label: "AUX Cable", value: "aux-cable" },
+  ]},
+  { mainTitle: "Power Bank & Battery", categories: [
+    { label: "Power Bank", value: "power-bank" },
+    { label: "Battery", value: "battery" },
+    { label: "Battery Charger", value: "battery-charger" },
+    { label: "Wireless Power Bank", value: "wireless-power-bank" },
+  ]},
+  { mainTitle: "Stands & Holders", categories: [
+    { label: "Desk Mobile Stand", value: "desk-mobile-stand" },
+    { label: "Car Mobile Holder", value: "car-mobile-holder" },
+    { label: "Bike Mobile Holder", value: "bike-mobile-holder" },
+    { label: "Magnetic Holder", value: "magnetic-holder" },
+    { label: "Flexible Mobile Stand", value: "flexible-mobile-stand" },
+  ]},
+  { mainTitle: "Adapters & Converters", categories: [
+    { label: "OTG Cable", value: "otg-cable" },
+    { label: "Type-C to USB Converter", value: "type-c-to-usb-converter" },
+    { label: "Type-C to 3.5mm Converter", value: "type-c-to-3.5mm-converter" },
+    { label: "HDMI Adapter", value: "hdmi-adapter" },
+    { label: "USB Hub", value: "usb-hub" },
+    { label: "Card Reader", value: "card-reader" },
+  ]},
+  { mainTitle: "Smart Gadgets", categories: [
+    { label: "Smartwatch", value: "smartwatch" },
+    { label: "Fitness Band", value: "fitness-band" },
+    { label: "Smart Tag", value: "smart-tag" },
+    { label: "Bluetooth Tracker", value: "bluetooth-tracker" },
+    { label: "Smart LED Gadgets", value: "smart-led-gadgets" },
+  ]},
+  { mainTitle: "Vlogging & Photography", categories: [
+    { label: "Selfie Stick", value: "selfie-stick" },
+    { label: "Tripod", value: "tripod" },
+    { label: "Ring Light", value: "ring-light" },
+    { label: "Mobile Lens", value: "mobile-lens" },
+    { label: "Phone Camera Accessories", value: "phone-camera-accessories" },
+  ]},
+  { mainTitle: "Mobile Gaming", categories: [
+    { label: "Mobile Gaming Controller", value: "mobile-gaming-controller" },
+    { label: "Gaming Trigger", value: "gaming-trigger" },
+    { label: "Gaming Finger Sleeve", value: "gaming-finger-sleeve" },
+    { label: "Mobile Cooling Fan", value: "mobile-cooling-fan" },
+    { label: "Gaming Headphones", value: "gaming-headphones" },
+  ]},
 ];
 
 function ProductSkeleton() {
@@ -108,7 +81,6 @@ function ProductSkeleton() {
       <div className="relative aspect-square w-full bg-neutral-200/60 rounded-xl overflow-hidden">
         <div className="absolute inset-0 -translate-x-full animate-[shimmer_1.6s_infinite] bg-gradient-to-r from-transparent via-white/40 to-transparent" />
       </div>
-
       <div className="space-y-2">
         <div className="h-3.5 bg-neutral-200/80 rounded-md w-3/4 animate-pulse" />
         <div className="flex items-center gap-2">
@@ -116,7 +88,6 @@ function ProductSkeleton() {
           <div className="h-3 bg-neutral-200 rounded-md w-1/4 animate-pulse" />
         </div>
       </div>
-
       <div className="grid grid-cols-2 gap-1.5 pt-1">
         <div className="h-8 bg-neutral-200/70 rounded-xl animate-pulse" />
         <div className="h-8 bg-amber-200/60 rounded-xl animate-pulse" />
@@ -143,9 +114,7 @@ function HomePageProductsInner() {
   }, []);
 
   useEffect(() => {
-    if (categoryParam) {
-      setSelectedCategory(categoryParam);
-    }
+    if (categoryParam) setSelectedCategory(categoryParam);
   }, [categoryParam]);
 
   useEffect(() => {
@@ -155,21 +124,14 @@ function HomePageProductsInner() {
   const fetchProducts = async () => {
     try {
       setLoading(true);
-      let res = await fetch("/api/products");
-      if (!res.ok) {
-        res = await fetch("/api/admin/fetchProducts");
-      }
+      let res = await fetch("/api/products", { cache: "no-store" });
+      if (!res.ok) res = await fetch("/api/admin/fetchProducts", { cache: "no-store" });
       const data = await res.json();
 
-      if (data.success && Array.isArray(data.data)) {
-        setProducts(data.data);
-      } else if (Array.isArray(data.products)) {
-        setProducts(data.products);
-      } else if (Array.isArray(data)) {
-        setProducts(data);
-      } else {
-        setProducts([]);
-      }
+      if (data.success && Array.isArray(data.data)) setProducts(data.data);
+      else if (Array.isArray(data.products)) setProducts(data.products);
+      else if (Array.isArray(data)) setProducts(data);
+      else setProducts([]);
     } catch (error) {
       console.error("Error fetching products:", error);
       setProducts([]);
@@ -180,49 +142,43 @@ function HomePageProductsInner() {
 
   const showToast = (message) => {
     setToast({ show: true, message });
-    setTimeout(() => {
-      setToast({ show: false, message: "" });
-    }, 2500);
+    setTimeout(() => setToast({ show: false, message: "" }), 2500);
   };
 
   const scrollSlider = (direction) => {
     if (scrollContainerRef.current) {
-      const scrollAmount = direction === "left" ? -240 : 240;
-      scrollContainerRef.current.scrollBy({ left: scrollAmount, behavior: "smooth" });
+      scrollContainerRef.current.scrollBy({
+        left: direction === "left" ? -240 : 240,
+        behavior: "smooth",
+      });
     }
   };
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
-  // Pure client-side filtering on already loaded products (no extra API call)
   const filteredProducts = products.filter((product) => {
     const matchesSearch =
       !normalizedQuery ||
       (product.title && product.title.toLowerCase().includes(normalizedQuery)) ||
       (product.description && product.description.toLowerCase().includes(normalizedQuery)) ||
       (product.category && product.category.toLowerCase().includes(normalizedQuery));
-    const matchesCategory =
-      selectedCategory === "all" || product.category === selectedCategory;
+    const matchesCategory = selectedCategory === "all" || product.category === selectedCategory;
     return matchesSearch && matchesCategory;
   });
 
   return (
     <div className="min-h-screen bg-[#FAF9F5] text-neutral-900 flex flex-col font-sans selection:bg-amber-400 selection:text-black relative">
-      {/* Top Announcement Bar */}
       <div className="bg-amber-400 text-neutral-950 text-[11px] sm:text-xs font-extrabold py-2 px-3 text-center tracking-wide shadow-xs">
-        ⚡ Minimum Order Quantity is 3 Items | Fast Shipping Only Within 17 km of Pindrai 🚀
+        ⚡ Minimum Order Quantity is 2 Items | Fast Shipping Only Within 17 km of Pindrai 🚀
       </div>
 
-      {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 sm:space-y-10">
-        {/* Category Navigation Bar */}
         <div className="space-y-2 bg-white p-3 rounded-2xl border border-neutral-200 shadow-sm">
           <div className="flex items-center justify-between px-1">
             <div className="flex items-center gap-1.5 text-xs font-black text-neutral-900 uppercase tracking-wider">
               <SlidersHorizontal className="w-3.5 h-3.5 text-amber-500" />
               <span>Explore Categories</span>
             </div>
-
             <div className="flex items-center gap-1 text-[11px] font-bold text-amber-800 bg-amber-400/15 px-2.5 py-0.5 rounded-full border border-amber-400/30">
               <span>Swipe</span>
               <MoveRight className="w-3 h-3" />
@@ -283,7 +239,6 @@ function HomePageProductsInner() {
           </div>
         </div>
 
-        {/* Active Search Status Banner */}
         {normalizedQuery && (
           <div className="flex items-center justify-between bg-white px-4 py-2.5 rounded-2xl border border-neutral-200 text-xs">
             <p className="font-semibold text-neutral-600">
@@ -301,7 +256,6 @@ function HomePageProductsInner() {
           </div>
         )}
 
-        {/* Products Listing Grid */}
         {loading ? (
           <div className="space-y-4">
             <div className="flex items-center justify-between border-b border-neutral-200/80 pb-2.5">
@@ -315,7 +269,6 @@ function HomePageProductsInner() {
                 </span>
               </div>
             </div>
-
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-5">
               {Array.from({ length: 10 }).map((_, index) => (
                 <ProductSkeleton key={index} />
@@ -347,7 +300,6 @@ function HomePageProductsInner() {
               const sectionProducts = products.filter((p) =>
                 sectionCategoryValues.includes(p.category)
               );
-
               if (sectionProducts.length === 0) return null;
 
               return (
@@ -361,7 +313,6 @@ function HomePageProductsInner() {
                       {sectionProducts.length} items
                     </span>
                   </div>
-
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-5">
                     {sectionProducts.map((product) => (
                       <ProductCard
@@ -378,7 +329,6 @@ function HomePageProductsInner() {
         )}
       </main>
 
-      {/* Screen Centered Toast Notification */}
       <div
         className={`fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 transition-all duration-300 transform ${
           toast.show
@@ -425,6 +375,8 @@ function ProductCard({ product, onAddToCartSuccess }) {
   const discountPercent =
     origPrice > sellPrice ? Math.round(((origPrice - sellPrice) / origPrice) * 100) : 0;
 
+  const stock = Math.max(0, Number(product.quantity ?? 0));
+  const isSoldOut = stock <= 0;
   const productId = product._id || product.id;
 
   const handleCardClick = () => {
@@ -434,14 +386,18 @@ function ProductCard({ product, onAddToCartSuccess }) {
   const handleAddToCart = async (e) => {
     e.stopPropagation();
     e.preventDefault();
-    setAdding(true);
+    if (isSoldOut) {
+      onAddToCartSuccess(`${product.title} is Sold Out.`);
+      return;
+    }
 
+    setAdding(true);
     try {
       const res = await fetch("/api/cart", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          productId: productId,
+          productId,
           title: product.title,
           price: sellPrice,
           imageUrl: product.imageUrl || product.image,
@@ -478,23 +434,30 @@ function ProductCard({ product, onAddToCartSuccess }) {
           <img
             src={product.imageUrl || product.image || "/placeholder.png"}
             alt={product.title || "Product"}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            className={`w-full h-full object-cover transition-transform duration-300 ${
+              isSoldOut ? "opacity-60 grayscale" : "group-hover:scale-105"
+            }`}
             onError={(e) => {
               e.target.src =
                 "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=500&auto=format&fit=crop&q=60";
             }}
           />
+
           {product.category && (
-            <span className="absolute top-2 left-2 bg-white/95 backdrop-blur-md text-[9px] text-neutral-700 px-2 py-0.5 rounded-full uppercase tracking-wider font-bold border border-neutral-200 shadow-xs max-w-[80%] truncate">
+            <span className="absolute top-2 left-2 bg-white/95 backdrop-blur-md text-[9px] text-neutral-700 px-2 py-0.5 rounded-full uppercase tracking-wider font-bold border border-neutral-200 shadow-xs max-w-[75%] truncate">
               {product.category.replace(/-/g, " ")}
             </span>
           )}
 
-          {discountPercent > 0 && (
+          {isSoldOut ? (
+            <span className="absolute top-2 right-2 bg-rose-600 text-white text-[9px] font-black px-2.5 py-0.5 rounded-full shadow-sm uppercase tracking-wider">
+              Sold Out
+            </span>
+          ) : discountPercent > 0 ? (
             <span className="absolute top-2 right-2 bg-amber-400 text-neutral-950 text-[9px] font-black px-2 py-0.5 rounded-full shadow-sm">
               {discountPercent}% OFF
             </span>
-          )}
+          ) : null}
         </div>
 
         <div className="p-3 space-y-1.5">
@@ -502,11 +465,25 @@ function ProductCard({ product, onAddToCartSuccess }) {
             {product.title}
           </h3>
 
-          <div className="flex items-center gap-2">
-            <span className="text-xs sm:text-sm font-black text-neutral-900">₹{sellPrice}</span>
-            {origPrice > sellPrice && (
-              <span className="text-[11px] sm:text-xs text-rose-600 line-through font-mono">
-                ₹{origPrice}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="text-xs sm:text-sm font-black text-neutral-900">₹{sellPrice}</span>
+              {origPrice > sellPrice && (
+                <span className="text-[11px] sm:text-xs text-rose-600 line-through font-mono">
+                  ₹{origPrice}
+                </span>
+              )}
+            </div>
+
+            {!isSoldOut && (
+              <span
+                className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
+                  stock <= 3
+                    ? "bg-rose-50 text-rose-600 border border-rose-200"
+                    : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                }`}
+              >
+                {stock <= 3 ? `Only ${stock} left` : `${stock} in stock`}
               </span>
             )}
           </div>
@@ -523,10 +500,14 @@ function ProductCard({ product, onAddToCartSuccess }) {
         <button
           type="button"
           onClick={handleAddToCart}
-          disabled={adding}
-          className="w-full bg-amber-400 hover:bg-amber-300 text-neutral-950 font-extrabold py-2 rounded-xl text-[11px] transition-all shadow-sm cursor-pointer active:scale-95 disabled:opacity-50"
+          disabled={adding || isSoldOut}
+          className={`w-full font-extrabold py-2 rounded-xl text-[11px] transition-all shadow-sm ${
+            isSoldOut
+              ? "bg-neutral-200 text-neutral-500 cursor-not-allowed"
+              : "bg-amber-400 hover:bg-amber-300 text-neutral-950 cursor-pointer active:scale-95 disabled:opacity-50"
+          }`}
         >
-          {adding ? "Adding..." : "Add Bag"}
+          {isSoldOut ? "Sold Out" : adding ? "Adding..." : "Add Bag"}
         </button>
       </div>
     </div>

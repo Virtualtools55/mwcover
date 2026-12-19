@@ -1,23 +1,20 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import AddProductForm from "@/app/components/AddProductsForm/AddProductsForm";
-import Link from "next/link";
+import AddProductForm from "@/app/components/ProductStudio&Inventory/ProductStudio&Inventory";
 import { useRouter } from "next/navigation";
 import Add_Staff_Form from "@/app/components/Add_Staff_Form/Add_Staff_Form";
 import BannerUploadForm from "@/app/components/BannerUploadForm/BannerUploadForm";
-import { 
-  LayoutDashboard, 
-  PlusCircle, 
-  LogOut, 
-  Trash2, 
-  Package, 
-  Mail, 
-  Save, 
-  CheckCircle2, 
-  AlertCircle
+import {
+  LayoutDashboard,
+  PlusCircle,
+  LogOut,
+  Trash2,
+  Mail,
+  Save,
+  CheckCircle2,
+  AlertCircle,
 } from "lucide-react";
-
 
 const CATEGORIES_LIST = [
   { group: "Charging", items: [
@@ -78,21 +75,18 @@ const CATEGORIES_LIST = [
     { label: "Gaming Finger Sleeve", value: "gaming-finger-sleeve" },
     { label: "Mobile Cooling Fan", value: "mobile-cooling-fan" },
     { label: "Gaming Headphones", value: "gaming-headphones" },
-  ]}
+  ]},
 ];
 
 export default function AdminDashboardPage() {
   const router = useRouter();
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  
   const [notification, setNotification] = useState(null);
 
   const [contactForm, setContactForm] = useState({
     email: "",
     phone: "",
     workingHours: "",
-    location: ""
+    location: "",
   });
   const [currentContact, setCurrentContact] = useState(null);
   const [savingContact, setSavingContact] = useState(false);
@@ -105,26 +99,10 @@ export default function AdminDashboardPage() {
   };
 
   useEffect(() => {
-    fetchProducts();
     fetchContactSettings();
   }, []);
 
-  const fetchProducts = async () => {
-    try {
-      const res = await fetch("/api/admin/fetchProducts");
-      const data = await res.json();
-      if (data.success) {
-        setProducts(data.data);
-      }
-    } catch (error) {
-      console.error("Failed to fetch products", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleProductAdded = () => {
-    fetchProducts();
     showToast("Product added successfully!");
   };
 
@@ -138,32 +116,11 @@ export default function AdminDashboardPage() {
           email: data.data.email || "",
           phone: data.data.phone || "",
           workingHours: data.data.workingHours || "",
-          location: data.data.location || ""
+          location: data.data.location || "",
         });
       }
     } catch (err) {
       console.error("Failed to fetch contact settings", err);
-    }
-  };
-
-  const handleDelete = async (id) => {
-    if (!confirm("Are you sure you want to delete this product?")) return;
-
-    try {
-      const res = await fetch(`/api/admin/fetchProducts?id=${id}`, {
-        method: "DELETE",
-      });
-      const data = await res.json();
-
-      if (data.success) {
-        setProducts((prev) => prev.filter((product) => product._id !== id));
-        showToast("Product deleted successfully!");
-      } else {
-        showToast("Failed to delete product: " + data.error, "error");
-      }
-    } catch (error) {
-      console.error("Error deleting product:", error);
-      showToast("Error deleting product.", "error");
     }
   };
 
@@ -225,10 +182,18 @@ export default function AdminDashboardPage() {
     <div className="min-h-screen bg-[#0B0B0B] text-white flex flex-col relative selection:bg-amber-400 selection:text-black">
       {notification && (
         <div className="fixed top-6 right-6 z-50 animate-bounce">
-          <div className={`flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl border text-xs font-semibold ${
-            notification.type === "error" ? "bg-rose-950/90 border-rose-800 text-rose-200" : "bg-neutral-900 border-yellow-500/50 text-white"
-          }`}>
-            {notification.type === "error" ? <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" /> : <CheckCircle2 className="w-4 h-4 text-yellow-400 shrink-0" />}
+          <div
+            className={`flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl border text-xs font-semibold ${
+              notification.type === "error"
+                ? "bg-rose-950/90 border-rose-800 text-rose-200"
+                : "bg-neutral-900 border-yellow-500/50 text-white"
+            }`}
+          >
+            {notification.type === "error" ? (
+              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 text-yellow-400 shrink-0" />
+            )}
             <span>{notification.message}</span>
           </div>
         </div>
@@ -244,123 +209,25 @@ export default function AdminDashboardPage() {
             <p className="text-xs text-neutral-400">Manage catalog & support configuration</p>
           </div>
         </div>
-        <button onClick={handleLogout} className="flex items-center gap-2 text-xs font-semibold text-rose-400 bg-rose-950/40 hover:bg-rose-900/50 border border-rose-800/50 px-4 py-2.5 rounded-xl transition-colors cursor-pointer">
+        <button
+          onClick={handleLogout}
+          className="flex items-center gap-2 text-xs font-semibold text-rose-400 bg-rose-950/40 hover:bg-rose-900/50 border border-rose-800/50 px-4 py-2.5 rounded-xl transition-colors cursor-pointer"
+        >
           <LogOut className="w-4 h-4" />
           <span>Logout</span>
         </button>
       </header>
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-8 py-10 space-y-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
-          {/* Left Column: Add Product Form */}
-          <div className="lg:col-span-5 bg-[#121212] border border-neutral-800 p-6 rounded-2xl shadow-xl space-y-6">
-            <div className="flex items-center gap-2 border-b border-neutral-800 pb-4">
-              <PlusCircle className="w-5 h-5 text-yellow-400" />
-              <h2 className="text-lg font-bold text-white">Add New Product</h2>
-            </div>
-            <AddProductForm onProductAdded={handleProductAdded} categoriesList={CATEGORIES_LIST} />
+        <div className="bg-[#121212] border border-neutral-800 p-6 rounded-2xl shadow-xl space-y-6">
+          <div className="flex items-center gap-2 border-b border-neutral-800 pb-4">
+            <PlusCircle className="w-5 h-5 text-yellow-400" />
+            <h2 className="text-lg font-bold text-white">Product Studio & Inventory</h2>
           </div>
-
-          {/* Right Column: Existing Catalog with Custom Premium Scrollbar */}
-          <div className="lg:col-span-7 bg-[#121212] border border-neutral-800 p-6 rounded-2xl shadow-xl flex flex-col h-[640px]">
-            <div className="mb-5 flex items-center justify-between border-b border-neutral-800 pb-4 shrink-0">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-yellow-400/10 border border-yellow-400/20 rounded-lg">
-                  <Package className="w-5 h-5 text-yellow-400" />
-                </div>
-                <div>
-                  <h2 className="text-lg font-bold text-white leading-tight">Existing Catalog</h2>
-                  <p className="text-[11px] text-neutral-400">Scroll to inspect or remove active inventory</p>
-                </div>
-              </div>
-              <span className="text-xs bg-yellow-400/10 border border-yellow-400/30 text-yellow-400 px-3.5 py-1.5 rounded-full font-semibold tracking-wide">
-                {products.length} {products.length === 1 ? "Item" : "Items"}
-              </span>
-            </div>
-
-            {loading ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-neutral-500 text-sm space-y-2">
-                <div className="w-6 h-6 border-2 border-yellow-400 border-t-transparent rounded-full animate-spin" />
-                <span>Loading products...</span>
-              </div>
-            ) : products.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center border border-dashed border-neutral-800 rounded-xl bg-neutral-900/30">
-                <Package className="w-8 h-8 text-neutral-600 mb-2" />
-                <p className="text-neutral-300 text-sm font-medium">No products added yet.</p>
-                <p className="text-neutral-500 text-xs mt-1">Use the left form to upload your first item.</p>
-              </div>
-            ) : (
-              <div className="flex-1 overflow-y-auto pr-3 space-y-3 min-h-0 [-webkit-overflow-scrolling:touch] [scrollbar-width:thin] [scrollbar-color:#404040_#171717] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-[#171717] [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#404040] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-yellow-400 transition-colors">
-                {products.map((product) => {
-                  const hasDiscount =
-                    product.originalPrice && Number(product.originalPrice) > Number(product.price);
-                  const discountPercent = hasDiscount
-                    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
-                    : 0;
-
-                  return (
-                    <div
-                      key={product._id}
-                      className="flex items-center justify-between bg-[#171717] hover:bg-[#1C1C1C] border border-neutral-800/90 hover:border-yellow-400/40 p-3.5 rounded-xl transition-all duration-200 group shadow-sm"
-                    >
-                      <div className="flex items-center gap-4 min-w-0">
-                        {/* Product Thumbnail */}
-                        <div className="relative w-14 h-14 shrink-0 rounded-xl overflow-hidden bg-neutral-900 border border-neutral-800 group-hover:border-yellow-400/30 transition-colors">
-                          <img
-                            src={product.imageUrl}
-                            alt={product.title}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                          />
-                        </div>
-
-                        {/* Product Details */}
-                        <div className="min-w-0 flex-1">
-                          <h3 className="text-sm font-semibold text-neutral-100 group-hover:text-yellow-400 transition-colors truncate">
-                            {product.title}
-                          </h3>
-
-                          {/* Category Pill */}
-                          <div className="mt-1 flex items-center gap-2">
-                            <span className="inline-block text-[10px] font-medium uppercase tracking-wider bg-neutral-800/90 text-neutral-300 border border-neutral-700/60 px-2 py-0.5 rounded-md">
-                              {product.category || "mobile-accessories"}
-                            </span>
-                            {hasDiscount && (
-                              <span className="text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded">
-                                {discountPercent}% OFF
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Pricing Row */}
-                          <div className="flex items-center gap-2.5 mt-1">
-                            <span className="text-sm font-bold text-yellow-400">
-                              ₹{Number(product.price).toLocaleString("en-IN")}
-                            </span>
-                            {hasDiscount && (
-                              <span className="text-xs text-rose-500/90 line-through font-mono">
-                                ₹{Number(product.originalPrice).toLocaleString("en-IN")}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Delete Action */}
-                      <button
-                        onClick={() => handleDelete(product._id)}
-                        className="ml-3 shrink-0 p-2.5 bg-neutral-900 hover:bg-rose-500/15 text-neutral-400 hover:text-rose-400 rounded-xl transition-all border border-neutral-800 hover:border-rose-500/40 cursor-pointer"
-                        title="Delete Product"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
+          <AddProductForm
+            onProductAdded={handleProductAdded}
+            categoriesList={CATEGORIES_LIST}
+          />
         </div>
 
         <div className="bg-[#121212] border border-neutral-800 p-6 rounded-2xl shadow-xl space-y-6">
@@ -401,9 +268,14 @@ export default function AdminDashboardPage() {
             </div>
           )}
 
-          <form onSubmit={handleContactSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+          <form
+            onSubmit={handleContactSubmit}
+            className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2"
+          >
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-neutral-300">Company Support Email</label>
+              <label className="text-xs font-semibold text-neutral-300">
+                Company Support Email
+              </label>
               <input
                 type="email"
                 value={contactForm.email}
@@ -415,7 +287,9 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-neutral-300">Customer Care Phone</label>
+              <label className="text-xs font-semibold text-neutral-300">
+                Customer Care Phone
+              </label>
               <input
                 type="text"
                 value={contactForm.phone}
@@ -427,11 +301,15 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-neutral-300">Working Hours Text</label>
+              <label className="text-xs font-semibold text-neutral-300">
+                Working Hours Text
+              </label>
               <input
                 type="text"
                 value={contactForm.workingHours}
-                onChange={(e) => setContactForm({ ...contactForm, workingHours: e.target.value })}
+                onChange={(e) =>
+                  setContactForm({ ...contactForm, workingHours: e.target.value })
+                }
                 required
                 className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-yellow-400 transition-colors"
                 placeholder="Mon - Sat: 10 AM - 7 PM"
@@ -439,7 +317,9 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-neutral-300">Fulfillment Location / Hub</label>
+              <label className="text-xs font-semibold text-neutral-300">
+                Fulfillment Location / Hub
+              </label>
               <input
                 type="text"
                 value={contactForm.location}
@@ -462,11 +342,9 @@ export default function AdminDashboardPage() {
             </div>
           </form>
         </div>
-        
 
-        <BannerUploadForm/>
+        <BannerUploadForm />
         <Add_Staff_Form />
-
       </main>
     </div>
   );

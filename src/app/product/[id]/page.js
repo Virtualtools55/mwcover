@@ -1,9 +1,16 @@
-// app/product/[id]/page.jsx
 "use client";
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Loader2, ArrowLeft, ShieldCheck, Truck, ShoppingBag, CheckCircle2 } from "lucide-react";
+import {
+  Loader2,
+  ArrowLeft,
+  ShieldCheck,
+  Truck,
+  ShoppingBag,
+  CheckCircle2,
+  AlertCircle,
+} from "lucide-react";
 
 export default function ProductDetailPage() {
   const params = useParams();
@@ -14,7 +21,7 @@ export default function ProductDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
-  const [toast, setToast] = useState({ show: false, message: "" });
+  const [toast, setToast] = useState({ show: false, message: "", type: "success" });
 
   useEffect(() => {
     async function fetchProductDetails() {
@@ -43,15 +50,23 @@ export default function ProductDetailPage() {
     if (id) fetchProductDetails();
   }, [id]);
 
-  const showToast = (message) => {
-    setToast({ show: true, message });
+  const showToast = (message, type = "success") => {
+    setToast({ show: true, message, type });
     setTimeout(() => {
-      setToast({ show: false, message: "" });
+      setToast({ show: false, message: "", type: "success" });
     }, 2500);
   };
 
+  const stock = Math.max(0, Number(product?.quantity ?? 0));
+  const isSoldOut = stock <= 0;
+
   const handleAddToCart = async () => {
     if (!product) return;
+    if (isSoldOut) {
+      showToast(`${product.title} is currently Sold Out.`, "error");
+      return;
+    }
+
     setAdding(true);
 
     try {
@@ -76,13 +91,13 @@ export default function ProductDetailPage() {
 
       const json = await res.json();
       if (json.success) {
-        showToast(`${product.title} ✨ Added to cart successfully!`);
+        showToast(`${product.title} ✨ Added to cart successfully!`, "success");
       } else {
-        showToast(json.error || "Failed to add product to cart.");
+        showToast(json.error || "Failed to add product to cart.", "error");
       }
     } catch (error) {
       console.error("Error adding to cart:", error);
-      showToast("Something went wrong. Try again.");
+      showToast("Something went wrong. Try again.", "error");
     } finally {
       setAdding(false);
     }
@@ -103,7 +118,9 @@ export default function ProductDetailPage() {
     return (
       <div className="min-h-screen bg-[#FAF9F5] flex flex-col items-center justify-center p-4 text-center">
         <h1 className="text-xl font-bold text-neutral-900 mb-2">Product Not Found</h1>
-        <p className="text-xs text-neutral-500 mb-6">{error || "The item you are looking for doesn't exist."}</p>
+        <p className="text-xs text-neutral-500 mb-6">
+          {error || "The item you are looking for doesn't exist."}
+        </p>
         <button
           onClick={() => router.back()}
           className="px-5 py-2.5 bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-extrabold rounded-xl cursor-pointer transition-all shadow-sm active:scale-95"
@@ -128,23 +145,43 @@ export default function ProductDetailPage() {
 
         {/* Card Container */}
         <div className="bg-white rounded-3xl border border-neutral-200/80 overflow-hidden shadow-xs hover:shadow-md transition-all grid grid-cols-1 md:grid-cols-2 gap-8 p-6 md:p-8">
-          <div className="aspect-square w-full rounded-2xl overflow-hidden bg-neutral-100/70 border border-neutral-200/60 flex items-center justify-center p-4">
-            <img src={product.imageUrl} alt={product.title} className="object-contain w-full h-full" />
+          <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-neutral-100/70 border border-neutral-200/60 flex items-center justify-center p-4">
+            <img
+              src={product.imageUrl}
+              alt={product.title}
+              className={`object-contain w-full h-full transition-all ${
+                isSoldOut ? "opacity-60 grayscale" : ""
+              }`}
+            />
+            {isSoldOut && (
+              <span className="absolute top-3 right-3 bg-rose-600 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
+                Sold Out
+              </span>
+            )}
           </div>
 
           <div className="flex flex-col justify-between space-y-6">
             <div>
-              <span className="text-[10px] font-extrabold uppercase tracking-widest text-neutral-950 bg-amber-400 px-3 py-1 rounded-full border border-amber-500/30 inline-block mb-3 shadow-xs">
-                In Stock & Ready
-              </span>
+              {isSoldOut ? (
+                <span className="text-[10px] font-extrabold uppercase tracking-widest text-white bg-rose-600 px-3 py-1 rounded-full inline-block mb-3 shadow-xs">
+                  Out of Stock
+                </span>
+              ) : stock <= 3 ? (
+                <span className="text-[10px] font-extrabold uppercase tracking-widest text-rose-700 bg-rose-50 px-3 py-1 rounded-full border border-rose-200 inline-block mb-3 shadow-xs">
+                  Only {stock} Left in Stock
+                </span>
+              ) : (
+                <span className="text-[10px] font-extrabold uppercase tracking-widest text-neutral-950 bg-amber-400 px-3 py-1 rounded-full border border-amber-500/30 inline-block mb-3 shadow-xs">
+                  In Stock ({stock} Ready)
+                </span>
+              )}
+
               <h1 className="text-xl sm:text-2xl font-black tracking-tight text-neutral-950 mb-3">
                 {product.title}
               </h1>
-              
+
               <div className="flex items-baseline gap-3 mb-4">
-                <span className="text-2xl font-black text-neutral-950">
-                  ₹{product.price}
-                </span>
+                <span className="text-2xl font-black text-neutral-950">₹{product.price}</span>
                 {product.originalPrice && product.originalPrice > product.price && (
                   <span className="text-sm font-semibold text-rose-600 line-through font-mono">
                     ₹{product.originalPrice}
@@ -153,7 +190,8 @@ export default function ProductDetailPage() {
               </div>
 
               <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed font-medium mb-6">
-                {product.description || "Premium quality build designed for everyday durability and luxury styling."}
+                {product.description ||
+                  "Premium quality build designed for everyday durability and luxury styling."}
               </p>
 
               <div className="grid grid-cols-2 gap-3 py-4 border-t border-b border-neutral-200/60 mb-6">
@@ -171,11 +209,17 @@ export default function ProductDetailPage() {
             {/* Add to Cart Button */}
             <button
               onClick={handleAddToCart}
-              disabled={adding}
-              className="w-full py-3.5 bg-amber-400 hover:bg-amber-300 border border-amber-500/40 text-neutral-950 font-extrabold text-xs sm:text-sm rounded-2xl flex items-center justify-center gap-2 transition-all shadow-sm cursor-pointer active:scale-95 disabled:opacity-50"
+              disabled={adding || isSoldOut}
+              className={`w-full py-3.5 font-extrabold text-xs sm:text-sm rounded-2xl flex items-center justify-center gap-2 transition-all shadow-sm ${
+                isSoldOut
+                  ? "bg-neutral-200 text-neutral-500 border border-neutral-300 cursor-not-allowed"
+                  : "bg-amber-400 hover:bg-amber-300 border border-amber-500/40 text-neutral-950 cursor-pointer active:scale-95 disabled:opacity-50"
+              }`}
             >
               {adding ? (
                 <Loader2 className="w-5 h-5 animate-spin text-neutral-950" />
+              ) : isSoldOut ? (
+                <span>Sold Out</span>
               ) : (
                 <>
                   <ShoppingBag className="w-5 h-5 text-neutral-950" />
@@ -190,14 +234,22 @@ export default function ProductDetailPage() {
       {/* Centered Toast */}
       <div
         className={`fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 transition-all duration-300 transform ${
-          toast.show 
-            ? "opacity-100 scale-100 pointer-events-auto" 
+          toast.show
+            ? "opacity-100 scale-100 pointer-events-auto"
             : "opacity-0 scale-90 pointer-events-none"
         }`}
       >
         <div className="bg-neutral-900 text-white px-6 py-4 rounded-3xl shadow-2xl border border-neutral-800 flex items-center gap-3.5 max-w-sm w-[90vw]">
-          <div className="w-8 h-8 rounded-xl bg-amber-400 flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-5 h-5 text-neutral-950 stroke-[2.5]" />
+          <div
+            className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+              toast.type === "error" ? "bg-rose-500" : "bg-amber-400"
+            }`}
+          >
+            {toast.type === "error" ? (
+              <AlertCircle className="w-5 h-5 text-white stroke-[2.5]" />
+            ) : (
+              <CheckCircle2 className="w-5 h-5 text-neutral-950 stroke-[2.5]" />
+            )}
           </div>
           <span className="text-xs sm:text-sm font-semibold tracking-wide text-neutral-100 line-clamp-2">
             {toast.message}

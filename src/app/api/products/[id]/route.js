@@ -1,28 +1,55 @@
-// app/api/products/[id]/route.js
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/db"; // Apne database connection ka path check kar lein
-import Product from "@/models/Product"; // Apna Product model check kar lein
+import mongoose from "mongoose";
+import dbConnect from "@/lib/db";
+import Product from "@/models/Product";
 
-export async function GET(request, { params }) {
+export async function PATCH(request, context) {
   try {
-    await connectDB();
-    const { id } = await params;
+    await dbConnect();
+    const { id } = await context.params;
 
-    const product = await Product.findById(id);
-
-    if (!product) {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
       return NextResponse.json(
-        { success: false, error: "Product not found" },
-        { status: 404 }
+        { success: false, error: "Invalid product ID" },
+        { status: 400, headers: { "Cache-Control": "no-store" } }
       );
     }
 
-    return NextResponse.json({ success: true, product }, { status: 200 });
-  } catch (err) {
-    console.error("Error fetching single product:", err);
+    const body = await request.json().catch(() => null);
+    const rawQty = body?.quantity;
+    const qty = typeof rawQty === "number" ? rawQty : Number(rawQty);
+
+    if (typeof rawQty === "boolean" || !Number.isInteger(qty) || qty < 0) {
+      return NextResponse.json(
+        { success: false, error: "Quantity must be 0 or a whole number" },
+        { status: 400, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
+    const updated = await Product.findByIdAndUpdate(
+      id,
+      { $set: { quantity: qty } },
+      { new: true, runValidators: true }
+    );
+
+    console.log("PATCH body:", body, "updated.quantity:", updated.quantity);
+
+    if (!updated) {
+      return NextResponse.json(
+        { success: false, error: "Product not found" },
+        { status: 404, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
     return NextResponse.json(
-      { success: false, error: "Server Error" },
-      { status: 500 }
+      { success: true, data: updated },
+      { status: 200, headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (err) {
+    console.error("PATCH /api/products/[id] error:", err);
+    return NextResponse.json(
+      { success: false, error: "Failed to update stock" },
+      { status: 500, headers: { "Cache-Control": "no-store" } }
     );
   }
 }

@@ -24,7 +24,6 @@ export async function POST(req) {
   try {
     await connectDB();
 
-    // 1. Authentication Check (Guest checkout not allowed)
     const cookieStore = await cookies();
     const token = cookieStore.get("token")?.value;
 
@@ -38,7 +37,7 @@ export async function POST(req) {
     let decoded;
     try {
       decoded = jwt.verify(token, process.env.JWT_SECRET);
-    } catch (err) {
+    } catch {
       return NextResponse.json(
         { success: false, error: "Invalid session token." },
         { status: 401 }
@@ -53,7 +52,6 @@ export async function POST(req) {
       );
     }
 
-    // 2. Fetch User Details for Shipping
     const dbUser = await User.findById(userId);
     if (!dbUser) {
       return NextResponse.json(
@@ -70,7 +68,6 @@ export async function POST(req) {
     const userAddress = dbUser.address || "N/A";
     const userPincode = dbUser.pincode ? String(dbUser.pincode) : "N/A";
 
-    // 3. Fetch Cart Items securely from Database (Ignore whatever frontend sends)
     const cartItems = await Cart.find({ userId });
     if (!cartItems || cartItems.length === 0) {
       return NextResponse.json(
@@ -79,7 +76,6 @@ export async function POST(req) {
       );
     }
 
-    // 4. Server-Side MOQ Validation (Strictly >= 2 items)
     const totalQuantity = cartItems.reduce(
       (acc, item) => acc + (Number(item.quantity) || 1),
       0
@@ -94,7 +90,6 @@ export async function POST(req) {
       );
     }
 
-    // 5. Secure Price Verification & Subtotal Calculation via Database Products
     const verifiedProducts = [];
     let calculatedSubtotal = 0;
 
@@ -107,15 +102,34 @@ export async function POST(req) {
         );
       }
 
+      const itemQty = Number(cartItem.quantity) || 1;
+      const availableStock = Number(productDoc.quantity ?? 0);
+
+      if (availableStock <= 0) {
+        return NextResponse.json(
+          { success: false, error: `${productDoc.title} is currently Sold Out.` },
+          { status: 400 }
+        );
+      }
+
+      if (itemQty > availableStock) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Insufficient stock for ${productDoc.title}. Only ${availableStock} left.`,
+          },
+          { status: 400 }
+        );
+      }
+
       const verifiedPrice = Number(productDoc.price);
-      if (isNaN(verifiedPrice) || verifiedPrice <= 0) {
+      if (Number.isNaN(verifiedPrice) || verifiedPrice <= 0) {
         return NextResponse.json(
           { success: false, error: `Invalid pricing for product: ${productDoc.title}` },
           { status: 400 }
         );
       }
 
-      const itemQty = Number(cartItem.quantity) || 1;
       calculatedSubtotal += verifiedPrice * itemQty;
 
       verifiedProducts.push({
@@ -127,19 +141,14 @@ export async function POST(req) {
       });
     }
 
-    const finalAmount = calculatedSubtotal; // Free shipping model
-
-    // 6. Create Razorpay Order with Server-Calculated Amount
+    const finalAmount = calculatedSubtotal;
     const razorpay = getRazorpayClient();
-    const options = {
-      amount: Math.round(finalAmount * 100), // Amount in paise
+    const razorpayOrder = await razorpay.orders.create({
+      amount: Math.round(finalAmount * 100),
       currency: "INR",
       receipt: `rcpt_${Date.now()}`,
-    };
+    });
 
-    const razorpayOrder = await razorpay.orders.create(options);
-
-    // 7. Save Order to Database with Verified Data
     const newOrder = await Order.create({
       userId: dbUser._id.toString(),
       phone: userPhone,
@@ -149,6 +158,7 @@ export async function POST(req) {
       amount: finalAmount,
       razorpayOrderId: razorpayOrder.id,
       status: "Pending",
+      stockDeducted: false,
     });
 
     return NextResponse.json({

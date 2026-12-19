@@ -13,11 +13,18 @@ export default function CartPage() {
   const [cart, setCart] = useState([]);
   const [loading, setLoading] = useState(true);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
-  const [toast, setToast] = useState({ show: false, message: "" });
+  const [toast, setToast] = useState({ show: false, message: "", type: "info" });
+
+  const showToast = (message, type = "info") => {
+    setToast({ show: true, message, type });
+    setTimeout(() => {
+      setToast({ show: false, message: "", type: "info" });
+    }, 3000);
+  };
 
   const fetchCartItems = async () => {
     try {
-      const res = await fetch("/api/cart");
+      const res = await fetch("/api/cart", { cache: "no-store" });
 
       if (res.status === 401) {
         router.push("/auth/signin");
@@ -27,9 +34,12 @@ export default function CartPage() {
       const json = await res.json();
       if (json.success) {
         setCart(json.data);
+      } else {
+        showToast(json.error || "Failed to load cart.", "error");
       }
     } catch (err) {
       console.error("Failed to fetch cart:", err);
+      showToast("Network error while loading cart.", "error");
     } finally {
       setLoading(false);
     }
@@ -38,13 +48,6 @@ export default function CartPage() {
   useEffect(() => {
     fetchCartItems();
   }, []);
-
-  const showToast = (message) => {
-    setToast({ show: true, message });
-    setTimeout(() => {
-      setToast({ show: false, message: "" });
-    }, 2500);
-  };
 
   const removeItem = async (id) => {
     try {
@@ -56,9 +59,12 @@ export default function CartPage() {
       const json = await res.json();
       if (json.success) {
         fetchCartItems();
+      } else {
+        showToast(json.error || "Failed to remove item.", "error");
       }
     } catch (err) {
       console.error("Error removing item:", err);
+      showToast("Something went wrong while removing item.", "error");
     }
   };
 
@@ -75,9 +81,9 @@ export default function CartPage() {
   const shipping = 0;
   const total = subtotal + shipping;
 
-  const handleCartCheckout = () => {
+  const handleCartCheckout = async () => {
     if (!isMinQuantityMet) {
-      showToast(`⚠️ Minimum ${MIN_CART_ITEMS} items required! Vibe check failed.`);
+      showToast(`Minimum ${MIN_CART_ITEMS} items required! Vibe check failed.`, "error");
       return;
     }
     if (cart.length === 0) return;
@@ -91,11 +97,24 @@ export default function CartPage() {
     }));
 
     setCheckoutLoading(true);
-    startRazorpayPayment({
-      products: formattedProducts,
-      amount: total,
-      router,
-    });
+    try {
+      const result = await startRazorpayPayment({
+        products: formattedProducts,
+        amount: total,
+        router,
+      });
+
+      // Handle case where startRazorpayPayment returns { success: false, error }
+      if (result && result.success === false) {
+        showToast(result.error || "Checkout failed. Please check item availability.", "error");
+        fetchCartItems();
+      }
+    } catch (err) {
+      console.error("Checkout error:", err);
+      showToast(err?.message || "Unable to start payment. Check stock and try again.", "error");
+    } finally {
+      setCheckoutLoading(false);
+    }
   };
 
   if (loading) {
@@ -114,7 +133,10 @@ export default function CartPage() {
           <div className="bg-white rounded-3xl p-12 text-center border border-neutral-200">
             <ShoppingBag className="w-12 h-12 text-neutral-300 mx-auto mb-3" />
             <p className="text-xs text-neutral-500 mb-4 font-bold">Your cart collection is empty.</p>
-            <Link href="/" className="px-6 py-3 bg-neutral-900 text-white rounded-2xl text-xs font-bold inline-block">
+            <Link
+              href="/"
+              className="px-6 py-3 bg-neutral-900 text-white rounded-2xl text-xs font-bold inline-block"
+            >
               Explore Drops
             </Link>
           </div>
@@ -146,6 +168,7 @@ export default function CartPage() {
                   </div>
                   <button
                     onClick={() => removeItem(item._id)}
+                    aria-label={`Remove ${item.title}`}
                     className="p-2 text-rose-500 hover:bg-rose-50 rounded-xl transition-colors shrink-0 cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -212,8 +235,16 @@ export default function CartPage() {
         }`}
       >
         <div className="bg-neutral-900/95 backdrop-blur-md text-white px-6 py-4 rounded-3xl shadow-2xl border border-neutral-800 flex items-center gap-3.5 max-w-sm w-[90vw]">
-          <div className="w-8 h-8 rounded-2xl bg-amber-400 flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-5 h-5 text-black stroke-[2.5]" />
+          <div
+            className={`w-8 h-8 rounded-2xl flex items-center justify-center shrink-0 ${
+              toast.type === "error" ? "bg-rose-500" : "bg-amber-400"
+            }`}
+          >
+            {toast.type === "error" ? (
+              <AlertCircle className="w-5 h-5 text-white stroke-[2.5]" />
+            ) : (
+              <CheckCircle2 className="w-5 h-5 text-black stroke-[2.5]" />
+            )}
           </div>
           <span className="text-xs sm:text-sm font-semibold tracking-wide text-neutral-100 line-clamp-2">
             {toast.message}
