@@ -1,72 +1,114 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Upload, Loader2, RefreshCw, Check, Minus, Plus, Package, Trash2, X } from "lucide-react";
+import {
+  Upload,
+  Loader2,
+  RefreshCw,
+  Check,
+  Minus,
+  Plus,
+  Package,
+  Trash2,
+  X,
+} from "lucide-react";
 
 const CATEGORIES_LIST = [
-  { group: "Mobile Covers", items: [{ label: "Mobile Covers", value: "mobile-cover" }] },
-  { group: "Charging", items: [
-    { label: "Micro cable", value: "micro-cable" },
-    { label: "Type-C Cable", value: "type-c-cable" },
-    { label: "Lightning Cable", value: "lightning-cable" },
-    { label: "Fast Charger", value: "fast-charger" },
-    { label: "Wireless Charger", value: "wireless-charger" },
-    { label: "Car Charger", value: "car-charger" },
-    { label: "Multi-port Charger", value: "multi-port-charger" },
-  ]},
-  { group: "Audio", items: [
-    { label: "TWS Earbuds", value: "tws-earbuds" },
-    { label: "Neckband", value: "neckband" },
-    { label: "Wired Earphones", value: "wired-earphones" },
-    { label: "Bluetooth Headphones", value: "bluetooth-headphones" },
-    { label: "Portable Speaker", value: "portable-speaker" },
-    { label: "AUX Cable", value: "aux-cable" },
-  ]},
-  { group: "Power & Battery", items: [
-    { label: "Power Bank", value: "power-bank" },
-    { label: "Battery", value: "battery" },
-    { label: "Battery Charger", value: "battery-charger" },
-    { label: "Wireless Power Bank", value: "wireless-power-bank" },
-  ]},
-  { group: "Stands & Holders", items: [
-    { label: "Desk Mobile Stand", value: "desk-mobile-stand" },
-    { label: "Car Mobile Holder", value: "car-mobile-holder" },
-    { label: "Bike Mobile Holder", value: "bike-mobile-holder" },
-    { label: "Magnetic Holder", value: "magnetic-holder" },
-    { label: "Flexible Mobile Stand", value: "flexible-mobile-stand" },
-  ]},
-  { group: "Adapters & Converters", items: [
-    { label: "OTG Cable", value: "otg-cable" },
-    { label: "Type-C to USB Converter", value: "type-c-to-usb-converter" },
-    { label: "Type-C to 3.5mm Converter", value: "type-c-to-3.5mm-converter" },
-    { label: "HDMI Adapter", value: "hdmi-adapter" },
-    { label: "USB Hub", value: "usb-hub" },
-    { label: "Card Reader", value: "card-reader" },
-  ]},
-  { group: "Smart Gadgets", items: [
-    { label: "Smartwatch", value: "smartwatch" },
-    { label: "Fitness Band", value: "fitness-band" },
-    { label: "Smart Tag", value: "smart-tag" },
-    { label: "Bluetooth Tracker", value: "bluetooth-tracker" },
-    { label: "Smart LED Gadgets", value: "smart-led-gadgets" },
-  ]},
-  { group: "Vlogging & Photography", items: [
-    { label: "Selfie Stick", value: "selfie-stick" },
-    { label: "Tripod", value: "tripod" },
-    { label: "Ring Light", value: "ring-light" },
-    { label: "Mobile Lens", value: "mobile-lens" },
-    { label: "Phone Camera Accessories", value: "phone-camera-accessories" },
-  ]},
-  { group: "Gaming", items: [
-    { label: "Mobile Gaming Controller", value: "mobile-gaming-controller" },
-    { label: "Gaming Trigger", value: "gaming-trigger" },
-    { label: "Gaming Finger Sleeve", value: "gaming-finger-sleeve" },
-    { label: "Mobile Cooling Fan", value: "mobile-cooling-fan" },
-    { label: "Gaming Headphones", value: "gaming-headphones" },
-  ]},
-  { group: "Phones",
-  items: [{ label: "Keypad Phones", value: "keypad-phones" }],
-},
+  {
+    group: "Mobile Covers",
+    items: [{ label: "Mobile Covers", value: "mobile-cover" }],
+  },
+  {
+    group: "Charging",
+    items: [
+      { label: "Micro cable", value: "micro-cable" },
+      { label: "Type-C Cable", value: "type-c-cable" },
+      { label: "Lightning Cable", value: "lightning-cable" },
+      { label: "Fast Charger", value: "fast-charger" },
+      { label: "Wireless Charger", value: "wireless-charger" },
+      { label: "Car Charger", value: "car-charger" },
+      { label: "Multi-port Charger", value: "multi-port-charger" },
+      { label: "Keypad Phones Charger", value: "keypad-phones-charger" },
+    ],
+  },
+  {
+    group: "Audio",
+    items: [
+      { label: "TWS Earbuds", value: "tws-earbuds" },
+      { label: "Neckband", value: "neckband" },
+      { label: "Wired Earphones", value: "wired-earphones" },
+      { label: "Bluetooth Headphones", value: "bluetooth-headphones" },
+      { label: "Portable Speaker", value: "portable-speaker" },
+      { label: "AUX Cable", value: "aux-cable" },
+    ],
+  },
+  {
+    group: "Power & Battery",
+    items: [
+      { label: "Power Bank", value: "power-bank" },
+      { label: "Battery", value: "battery" },
+      { label: "Battery Charger", value: "battery-charger" },
+      { label: "Wireless Power Bank", value: "wireless-power-bank" },
+    ],
+  },
+  {
+    group: "Stands & Holders",
+    items: [
+      { label: "Desk Mobile Stand", value: "desk-mobile-stand" },
+      { label: "Car Mobile Holder", value: "car-mobile-holder" },
+      { label: "Bike Mobile Holder", value: "bike-mobile-holder" },
+      { label: "Magnetic Holder", value: "magnetic-holder" },
+      { label: "Flexible Mobile Stand", value: "flexible-mobile-stand" },
+    ],
+  },
+  {
+    group: "Adapters & Converters",
+    items: [
+      { label: "OTG Cable", value: "otg-cable" },
+      { label: "Type-C to USB Converter", value: "type-c-to-usb-converter" },
+      {
+        label: "Type-C to 3.5mm Converter",
+        value: "type-c-to-3.5mm-converter",
+      },
+      { label: "HDMI Adapter", value: "hdmi-adapter" },
+      { label: "USB Hub", value: "usb-hub" },
+      { label: "Card Reader", value: "card-reader" },
+    ],
+  },
+  {
+    group: "Smart Gadgets",
+    items: [
+      { label: "Smartwatch", value: "smartwatch" },
+      { label: "Fitness Band", value: "fitness-band" },
+      { label: "Smart Tag", value: "smart-tag" },
+      { label: "Bluetooth Tracker", value: "bluetooth-tracker" },
+      { label: "Smart LED Gadgets", value: "smart-led-gadgets" },
+    ],
+  },
+  {
+    group: "Vlogging & Photography",
+    items: [
+      { label: "Selfie Stick", value: "selfie-stick" },
+      { label: "Tripod", value: "tripod" },
+      { label: "Ring Light", value: "ring-light" },
+      { label: "Mobile Lens", value: "mobile-lens" },
+      { label: "Phone Camera Accessories", value: "phone-camera-accessories" },
+    ],
+  },
+  {
+    group: "Gaming",
+    items: [
+      { label: "Mobile Gaming Controller", value: "mobile-gaming-controller" },
+      { label: "Gaming Trigger", value: "gaming-trigger" },
+      { label: "Gaming Finger Sleeve", value: "gaming-finger-sleeve" },
+      { label: "Mobile Cooling Fan", value: "mobile-cooling-fan" },
+      { label: "Gaming Headphones", value: "gaming-headphones" },
+    ],
+  },
+  {
+    group: "Phones",
+    items: [{ label: "Keypad Phones", value: "keypad-phones" }],
+  },
 ];
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5MB
@@ -74,7 +116,11 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5MB
 function getSafeImageUrl(url) {
   if (typeof url !== "string" || !url.trim()) return "/placeholder.png";
   const trimmed = url.trim();
-  if (trimmed.startsWith("/") || trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
+  if (
+    trimmed.startsWith("/") ||
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("http://")
+  ) {
     return trimmed;
   }
   return "/placeholder.png";
@@ -126,16 +172,17 @@ export default function AddProductForm({ onProductAdded }) {
     try {
       setListLoading(true);
       let res = await fetch("/api/products", { cache: "no-store" });
-      if (!res.ok) res = await fetch("/api/admin/fetchProducts", { cache: "no-store" });
+      if (!res.ok)
+        res = await fetch("/api/admin/fetchProducts", { cache: "no-store" });
       const data = await res.json();
 
       const list = Array.isArray(data?.data)
         ? data.data
         : Array.isArray(data?.products)
-        ? data.products
-        : Array.isArray(data)
-        ? data
-        : [];
+          ? data.products
+          : Array.isArray(data)
+            ? data
+            : [];
 
       setProducts(list);
       syncDrafts(list);
@@ -181,7 +228,13 @@ export default function AddProductForm({ onProductAdded }) {
     const sell = Number(price);
     const parsedQty = parseStrictNonNegativeInt(quantity);
 
-    if (!cleanTitle || !category || !image || Number.isNaN(mrp) || Number.isNaN(sell)) {
+    if (
+      !cleanTitle ||
+      !category ||
+      !image ||
+      Number.isNaN(mrp) ||
+      Number.isNaN(sell)
+    ) {
       setNotice("error", "Please fill out all fields with valid values.");
       return;
     }
@@ -230,7 +283,9 @@ export default function AddProductForm({ onProductAdded }) {
           if (createdId) {
             setQtyDrafts((prev) => ({
               ...prev,
-              [createdId]: String(Math.max(0, Number(created.quantity ?? parsedQty))),
+              [createdId]: String(
+                Math.max(0, Number(created.quantity ?? parsedQty)),
+              ),
             }));
           }
         } else {
@@ -271,22 +326,30 @@ export default function AddProductForm({ onProductAdded }) {
     setNotice("", "");
 
     try {
-      const res = await fetch(`/api/products/${encodeURIComponent(String(id))}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ quantity: nextQty }),
-      });
+      const res = await fetch(
+        `/api/products/${encodeURIComponent(String(id))}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ quantity: nextQty }),
+        },
+      );
       const json = await res.json();
 
       if (res.ok && json.success) {
         const updatedQty = Math.max(0, Number(json.data?.quantity ?? nextQty));
         setProducts((prev) =>
           prev.map((item) =>
-            (item._id || item.id) === id ? { ...item, quantity: updatedQty } : item
-          )
+            (item._id || item.id) === id
+              ? { ...item, quantity: updatedQty }
+              : item,
+          ),
         );
         setQtyDrafts((prev) => ({ ...prev, [id]: String(updatedQty) }));
-        setNotice("success", `Updated "${product.title}" stock to ${updatedQty}.`);
+        setNotice(
+          "success",
+          `Updated "${product.title}" stock to ${updatedQty}.`,
+        );
       } else {
         setNotice("error", json.error || "Failed to update quantity.");
       }
@@ -306,13 +369,18 @@ export default function AddProductForm({ onProductAdded }) {
     setNotice("", "");
 
     try {
-      const res = await fetch(`/api/products/${encodeURIComponent(String(id))}`, {
-        method: "DELETE",
-      });
+      const res = await fetch(
+        `/api/products/${encodeURIComponent(String(id))}`,
+        {
+          method: "DELETE",
+        },
+      );
       const json = await res.json();
 
       if (res.ok && json.success) {
-        setProducts((prev) => prev.filter((item) => (item._id || item.id) !== id));
+        setProducts((prev) =>
+          prev.filter((item) => (item._id || item.id) !== id),
+        );
         setQtyDrafts((prev) => {
           const copy = { ...prev };
           delete copy[id];
@@ -522,7 +590,9 @@ export default function AddProductForm({ onProductAdded }) {
                 className="p-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-300 cursor-pointer shrink-0"
                 title="Refresh products"
               >
-                <RefreshCw className={`w-4 h-4 ${listLoading ? "animate-spin" : ""}`} />
+                <RefreshCw
+                  className={`w-4 h-4 ${listLoading ? "animate-spin" : ""}`}
+                />
               </button>
             </div>
           </div>
@@ -543,7 +613,8 @@ export default function AddProductForm({ onProductAdded }) {
                 const currentStock = Math.max(0, Number(product.quantity ?? 0));
                 const draftVal = qtyDrafts[id] ?? String(currentStock);
                 const parsedDraft = parseStrictNonNegativeInt(draftVal);
-                const isDirty = parsedDraft !== null && parsedDraft !== currentStock;
+                const isDirty =
+                  parsedDraft !== null && parsedDraft !== currentStock;
                 const isSoldOut = currentStock <= 0;
                 const isConfirmingDelete = confirmDeleteId === id;
 
@@ -555,7 +626,9 @@ export default function AddProductForm({ onProductAdded }) {
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
                         <img
-                          src={getSafeImageUrl(product.imageUrl || product.image)}
+                          src={getSafeImageUrl(
+                            product.imageUrl || product.image,
+                          )}
                           alt={product.title || "Product"}
                           className="w-14 h-14 rounded-lg object-cover bg-neutral-800 shrink-0 border border-neutral-700"
                         />
@@ -644,7 +717,10 @@ export default function AddProductForm({ onProductAdded }) {
                           step="1"
                           value={draftVal}
                           onChange={(e) =>
-                            setQtyDrafts((prev) => ({ ...prev, [id]: e.target.value }))
+                            setQtyDrafts((prev) => ({
+                              ...prev,
+                              [id]: e.target.value,
+                            }))
                           }
                           className="w-16 px-2 py-1.5 rounded-lg bg-neutral-950 border border-neutral-700 text-white text-center text-xs font-bold focus:outline-none focus:border-yellow-400"
                         />
