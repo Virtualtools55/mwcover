@@ -13,66 +13,100 @@ import {
 } from "lucide-react";
 
 const CATEGORY_SECTIONS = [
-  { mainTitle: "Mobile Covers", categories: [{ label: "Mobile Covers", value: "mobile-cover" }] },
-  { mainTitle: "Charging & Cables", categories: [
-    { label: "Micro Cable", value: "micro-cable" },
-    { label: "Type-C Cable", value: "type-c-cable" },
-    { label: "Lightning Cable", value: "lightning-cable" },
-    { label: "Fast Charger", value: "fast-charger" },
-    { label: "Wireless Charger", value: "wireless-charger" },
-    { label: "Car Charger", value: "car-charger" },
-    { label: "Multi-port Charger", value: "multi-port-charger" },
-  ]},
-  { mainTitle: "Audio & Sound", categories: [
-    { label: "TWS Earbuds", value: "tws-earbuds" },
-    { label: "Neckband", value: "neckband" },
-    { label: "Wired Earphones", value: "wired-earphones" },
-    { label: "Bluetooth Headphones", value: "bluetooth-headphones" },
-    { label: "Portable Speaker", value: "portable-speaker" },
-    { label: "AUX Cable", value: "aux-cable" },
-  ]},
-  { mainTitle: "Power Bank & Battery", categories: [
-    { label: "Power Bank", value: "power-bank" },
-    { label: "Battery", value: "battery" },
-    { label: "Battery Charger", value: "battery-charger" },
-    { label: "Wireless Power Bank", value: "wireless-power-bank" },
-  ]},
-  { mainTitle: "Stands & Holders", categories: [
-    { label: "Desk Mobile Stand", value: "desk-mobile-stand" },
-    { label: "Car Mobile Holder", value: "car-mobile-holder" },
-    { label: "Bike Mobile Holder", value: "bike-mobile-holder" },
-    { label: "Magnetic Holder", value: "magnetic-holder" },
-    { label: "Flexible Mobile Stand", value: "flexible-mobile-stand" },
-  ]},
-  { mainTitle: "Adapters & Converters", categories: [
-    { label: "OTG Cable", value: "otg-cable" },
-    { label: "Type-C to USB Converter", value: "type-c-to-usb-converter" },
-    { label: "Type-C to 3.5mm Converter", value: "type-c-to-3.5mm-converter" },
-    { label: "HDMI Adapter", value: "hdmi-adapter" },
-    { label: "USB Hub", value: "usb-hub" },
-    { label: "Card Reader", value: "card-reader" },
-  ]},
-  { mainTitle: "Smart Gadgets", categories: [
-    { label: "Smartwatch", value: "smartwatch" },
-    { label: "Fitness Band", value: "fitness-band" },
-    { label: "Smart Tag", value: "smart-tag" },
-    { label: "Bluetooth Tracker", value: "bluetooth-tracker" },
-    { label: "Smart LED Gadgets", value: "smart-led-gadgets" },
-  ]},
-  { mainTitle: "Vlogging & Photography", categories: [
-    { label: "Selfie Stick", value: "selfie-stick" },
-    { label: "Tripod", value: "tripod" },
-    { label: "Ring Light", value: "ring-light" },
-    { label: "Mobile Lens", value: "mobile-lens" },
-    { label: "Phone Camera Accessories", value: "phone-camera-accessories" },
-  ]},
-  { mainTitle: "Mobile Gaming", categories: [
-    { label: "Mobile Gaming Controller", value: "mobile-gaming-controller" },
-    { label: "Gaming Trigger", value: "gaming-trigger" },
-    { label: "Gaming Finger Sleeve", value: "gaming-finger-sleeve" },
-    { label: "Mobile Cooling Fan", value: "mobile-cooling-fan" },
-    { label: "Gaming Headphones", value: "gaming-headphones" },
-  ]},
+  {
+    mainTitle: "Mobile Covers",
+    categories: [{ label: "Mobile Covers", value: "mobile-cover" }],
+  },
+  {
+    mainTitle: "Charging & Cables",
+    categories: [
+      { label: "Micro Cable", value: "micro-cable" },
+      { label: "Type-C Cable", value: "type-c-cable" },
+      { label: "Lightning Cable", value: "lightning-cable" },
+      { label: "Fast Charger", value: "fast-charger" },
+      { label: "Wireless Charger", value: "wireless-charger" },
+      { label: "Car Charger", value: "car-charger" },
+      { label: "Multi-port Charger", value: "multi-port-charger" },
+    ],
+  },
+  {
+    mainTitle: "Audio & Sound",
+    categories: [
+      { label: "TWS Earbuds", value: "tws-earbuds" },
+      { label: "Neckband", value: "neckband" },
+      { label: "Wired Earphones", value: "wired-earphones" },
+      { label: "Bluetooth Headphones", value: "bluetooth-headphones" },
+      { label: "Portable Speaker", value: "portable-speaker" },
+      { label: "AUX Cable", value: "aux-cable" },
+    ],
+  },
+  {
+    mainTitle: "Power Bank & Battery",
+    categories: [
+      { label: "Power Bank", value: "power-bank" },
+      { label: "Battery", value: "battery" },
+      { label: "Battery Charger", value: "battery-charger" },
+      { label: "Wireless Power Bank", value: "wireless-power-bank" },
+    ],
+  },
+  {
+    mainTitle: "Stands & Holders",
+    categories: [
+      { label: "Desk Mobile Stand", value: "desk-mobile-stand" },
+      { label: "Car Mobile Holder", value: "car-mobile-holder" },
+      { label: "Bike Mobile Holder", value: "bike-mobile-holder" },
+      { label: "Magnetic Holder", value: "magnetic-holder" },
+      { label: "Flexible Mobile Stand", value: "flexible-mobile-stand" },
+    ],
+  },
+  {
+    mainTitle: "Adapters & Converters",
+    categories: [
+      { label: "OTG Cable", value: "otg-cable" },
+      { label: "Type-C to USB Converter", value: "type-c-to-usb-converter" },
+      {
+        label: "Type-C to 3.5mm Converter",
+        value: "type-c-to-3.5mm-converter",
+      },
+      { label: "HDMI Adapter", value: "hdmi-adapter" },
+      { label: "USB Hub", value: "usb-hub" },
+      { label: "Card Reader", value: "card-reader" },
+    ],
+  },
+  {
+    mainTitle: "Smart Gadgets",
+    categories: [
+      { label: "Smartwatch", value: "smartwatch" },
+      { label: "Fitness Band", value: "fitness-band" },
+      { label: "Smart Tag", value: "smart-tag" },
+      { label: "Bluetooth Tracker", value: "bluetooth-tracker" },
+      { label: "Smart LED Gadgets", value: "smart-led-gadgets" },
+    ],
+  },
+  {
+    mainTitle: "Vlogging & Photography",
+    categories: [
+      { label: "Selfie Stick", value: "selfie-stick" },
+      { label: "Tripod", value: "tripod" },
+      { label: "Ring Light", value: "ring-light" },
+      { label: "Mobile Lens", value: "mobile-lens" },
+      { label: "Phone Camera Accessories", value: "phone-camera-accessories" },
+    ],
+  },
+  {
+    mainTitle: "Mobile Gaming",
+    categories: [
+      { label: "Mobile Gaming Controller", value: "mobile-gaming-controller" },
+      { label: "Gaming Trigger", value: "gaming-trigger" },
+      { label: "Gaming Finger Sleeve", value: "gaming-finger-sleeve" },
+      { label: "Mobile Cooling Fan", value: "mobile-cooling-fan" },
+      { label: "Gaming Headphones", value: "gaming-headphones" },
+    ],
+  },
+  {
+    mainTitle: "Phones",
+    categories: [{ label: "Keypad Phones", value: "keypad-phones" }],
+  },
 ];
 
 function ProductSkeleton() {
@@ -125,7 +159,8 @@ function HomePageProductsInner() {
     try {
       setLoading(true);
       let res = await fetch("/api/products", { cache: "no-store" });
-      if (!res.ok) res = await fetch("/api/admin/fetchProducts", { cache: "no-store" });
+      if (!res.ok)
+        res = await fetch("/api/admin/fetchProducts", { cache: "no-store" });
       const data = await res.json();
 
       if (data.success && Array.isArray(data.data)) setProducts(data.data);
@@ -159,17 +194,22 @@ function HomePageProductsInner() {
   const filteredProducts = products.filter((product) => {
     const matchesSearch =
       !normalizedQuery ||
-      (product.title && product.title.toLowerCase().includes(normalizedQuery)) ||
-      (product.description && product.description.toLowerCase().includes(normalizedQuery)) ||
-      (product.category && product.category.toLowerCase().includes(normalizedQuery));
-    const matchesCategory = selectedCategory === "all" || product.category === selectedCategory;
+      (product.title &&
+        product.title.toLowerCase().includes(normalizedQuery)) ||
+      (product.description &&
+        product.description.toLowerCase().includes(normalizedQuery)) ||
+      (product.category &&
+        product.category.toLowerCase().includes(normalizedQuery));
+    const matchesCategory =
+      selectedCategory === "all" || product.category === selectedCategory;
     return matchesSearch && matchesCategory;
   });
 
   return (
     <div className="min-h-screen bg-[#FAF9F5] text-neutral-900 flex flex-col font-sans selection:bg-amber-400 selection:text-black relative">
       <div className="bg-amber-400 text-neutral-950 text-[11px] sm:text-xs font-extrabold py-2 px-3 text-center tracking-wide shadow-xs">
-        ⚡ Minimum Order Quantity is 2 Items | Fast Shipping Only Within 17 km of Pindrai 🚀
+        ⚡ Minimum Order Quantity is 2 Items | Fast Shipping Only Within 17 km
+        of Pindrai 🚀
       </div>
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 sm:space-y-10">
@@ -243,7 +283,9 @@ function HomePageProductsInner() {
           <div className="flex items-center justify-between bg-white px-4 py-2.5 rounded-2xl border border-neutral-200 text-xs">
             <p className="font-semibold text-neutral-600">
               Showing results for{" "}
-              <span className="font-black text-neutral-950">&ldquo;{searchQuery.trim()}&rdquo;</span>{" "}
+              <span className="font-black text-neutral-950">
+                &ldquo;{searchQuery.trim()}&rdquo;
+              </span>{" "}
               ({filteredProducts.length})
             </p>
             <button
@@ -278,9 +320,12 @@ function HomePageProductsInner() {
         ) : filteredProducts.length === 0 ? (
           <div className="text-center py-16 border border-dashed border-neutral-300 bg-white rounded-3xl space-y-3 px-4 shadow-sm">
             <PackageOpen className="w-10 h-10 text-neutral-400 mx-auto" />
-            <p className="text-neutral-800 text-sm font-bold">No products found in this section.</p>
+            <p className="text-neutral-800 text-sm font-bold">
+              No products found in this section.
+            </p>
             <p className="text-neutral-400 text-xs">
-              Try selecting &apos;All Products&apos; or search for another keyword.
+              Try selecting &apos;All Products&apos; or search for another
+              keyword.
             </p>
           </div>
         ) : selectedCategory !== "all" || normalizedQuery !== "" ? (
@@ -296,9 +341,11 @@ function HomePageProductsInner() {
         ) : (
           <div className="space-y-8 sm:space-y-12">
             {CATEGORY_SECTIONS.map((section, idx) => {
-              const sectionCategoryValues = section.categories.map((c) => c.value);
+              const sectionCategoryValues = section.categories.map(
+                (c) => c.value,
+              );
               const sectionProducts = products.filter((p) =>
-                sectionCategoryValues.includes(p.category)
+                sectionCategoryValues.includes(p.category),
               );
               if (sectionProducts.length === 0) return null;
 
@@ -373,7 +420,9 @@ function ProductCard({ product, onAddToCartSuccess }) {
   const origPrice = Number(product.originalPrice) || 0;
   const sellPrice = Number(product.price) || 0;
   const discountPercent =
-    origPrice > sellPrice ? Math.round(((origPrice - sellPrice) / origPrice) * 100) : 0;
+    origPrice > sellPrice
+      ? Math.round(((origPrice - sellPrice) / origPrice) * 100)
+      : 0;
 
   const stock = Math.max(0, Number(product.quantity ?? 0));
   const isSoldOut = stock <= 0;
@@ -467,7 +516,9 @@ function ProductCard({ product, onAddToCartSuccess }) {
 
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="text-xs sm:text-sm font-black text-neutral-900">₹{sellPrice}</span>
+              <span className="text-xs sm:text-sm font-black text-neutral-900">
+                ₹{sellPrice}
+              </span>
               {origPrice > sellPrice && (
                 <span className="text-[11px] sm:text-xs text-rose-600 line-through font-mono">
                   ₹{origPrice}
@@ -490,7 +541,10 @@ function ProductCard({ product, onAddToCartSuccess }) {
         </div>
       </div>
 
-      <div className="p-3 pt-0 grid grid-cols-2 gap-1.5" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="p-3 pt-0 grid grid-cols-2 gap-1.5"
+        onClick={(e) => e.stopPropagation()}
+      >
         <Link
           href={`/product/${productId}`}
           className="w-full block text-center bg-neutral-100 hover:bg-neutral-200 text-neutral-800 font-bold py-2 rounded-xl text-[11px] transition-all border border-neutral-200 cursor-pointer"
