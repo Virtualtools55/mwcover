@@ -4,8 +4,34 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 
+const CACHE_KEY = "home_banner_slider_cache_v1";
+
+function readCachedBanners() {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed?.banners)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedBanners(banners, version) {
+  try {
+    localStorage.setItem(
+      CACHE_KEY,
+      JSON.stringify({ banners, version: version || "", savedAt: Date.now() })
+    );
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 export default function HomeBannerSlider() {
   const [slides, setSlides] = useState([]);
+  const [version, setVersion] = useState("");
   const [loading, setLoading] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -14,16 +40,45 @@ export default function HomeBannerSlider() {
   useEffect(() => {
     let active = true;
 
+    const cached = readCachedBanners();
+    if (cached?.banners?.length) {
+      const validCached = cached.banners
+        .filter((s) => s?.imageUrl || s?.url || s?.image)
+        .slice(0, 3);
+      setSlides(validCached);
+      setVersion(cached.version || "");
+      setLoading(false);
+    }
+
     const loadBanners = async () => {
       try {
-        const res = await fetch("/api/banners", { cache: "no-store" });
+        const res = await fetch("/api/banners");
         const data = await res.json();
-        if (active && res.ok && data.success && Array.isArray(data.banners)) {
-          const validSlides = data.banners
-            .filter((s) => s?.imageUrl || s?.url || s?.image)
-            .slice(0, 3);
+        if (!active || !res.ok || !data.success || !Array.isArray(data.banners)) {
+          return;
+        }
+
+        const validSlides = data.banners
+          .filter((s) => s?.imageUrl || s?.url || s?.image)
+          .slice(0, 3);
+
+        const nextVersion =
+          data.version ||
+          validSlides
+            .map((s) => `${s._id || ""}:${s.updatedAt || s.createdAt || ""}`)
+            .join("|");
+
+        const prevVersion =
+          cached?.version ||
+          (cached?.banners || [])
+            .map((s) => `${s._id || ""}:${s.updatedAt || s.createdAt || ""}`)
+            .join("|");
+
+        if (!cached || nextVersion !== prevVersion) {
           setSlides(validSlides);
+          setVersion(nextVersion);
           setActiveIndex(0);
+          writeCachedBanners(validSlides, nextVersion);
         }
       } catch (err) {
         console.error("[HOME SLIDER FETCH ERROR]", err);
@@ -91,6 +146,7 @@ export default function HomeBannerSlider() {
   return (
     <section
       aria-label="Featured Banners"
+      data-banner-version={version}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={handleTouchStart}
