@@ -105,7 +105,10 @@ const CATEGORY_SECTIONS = [
   },
   {
     mainTitle: "Phones",
-    categories: [{ label: "Keypad Phones", value: "keypad-phones" }],
+    categories: [
+      { label: "Keypad Phones", value: "keypad-phones" },
+      { label: "Keypad Phones Charger", value: "keypad-phones-charger" },
+    ],
   },
 ];
 

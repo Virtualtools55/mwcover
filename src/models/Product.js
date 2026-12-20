@@ -32,7 +32,7 @@ const ProductSchema = new mongoose.Schema(
   "card-reader", "smartwatch", "fitness-band", "smart-tag", "bluetooth-tracker",
   "smart-led-gadgets", "selfie-stick", "tripod", "ring-light", "mobile-lens",
   "phone-camera-accessories", "mobile-gaming-controller", "gaming-trigger",
-  "gaming-finger-sleeve", "mobile-cooling-fan", "gaming-headphones", "keypad-phones",
+  "gaming-finger-sleeve", "mobile-cooling-fan", "gaming-headphones", "keypad-phones","keypad-phones-charger"
 ],
       default: "mobile-cover",
     },
