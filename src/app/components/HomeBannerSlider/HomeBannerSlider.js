@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 export default function HomeBannerSlider() {
   const [slides, setSlides] = useState([]);
@@ -135,41 +135,21 @@ export default function HomeBannerSlider() {
       </div>
 
       {totalSlides > 1 && (
-        <>
-          <button
-            type="button"
-            onClick={goPrev}
-            aria-label="Previous slide"
-            className="absolute left-2.5 sm:left-4 top-1/2 -translate-y-1/2 z-10 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#111111]/80 hover:bg-yellow-400 border border-zinc-700/80 hover:border-yellow-400 text-white hover:text-black flex items-center justify-center backdrop-blur-xs transition-all cursor-pointer active:scale-95"
-          >
-            <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={goNext}
-            aria-label="Next slide"
-            className="absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 z-10 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#111111]/80 hover:bg-yellow-400 border border-zinc-700/80 hover:border-yellow-400 text-white hover:text-black flex items-center justify-center backdrop-blur-xs transition-all cursor-pointer active:scale-95"
-          >
-            <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
-          </button>
-
-          <div className="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 bg-black/50 px-3 py-1.5 rounded-full border border-zinc-800/80 backdrop-blur-xs">
-            {slides.map((slide, idx) => (
-              <button
-                key={slide._id || idx}
-                type="button"
-                onClick={() => setActiveIndex(idx)}
-                aria-label={`Go to slide ${idx + 1}`}
-                className={`h-2 rounded-full transition-all cursor-pointer ${
-                  safeIndex === idx
-                    ? "w-6 bg-yellow-400"
-                    : "w-2 bg-zinc-500 hover:bg-zinc-300"
-                }`}
-              />
-            ))}
-          </div>
-        </>
+        <div className="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 bg-black/50 px-3 py-1.5 rounded-full border border-zinc-800/80 backdrop-blur-xs">
+          {slides.map((slide, idx) => (
+            <button
+              key={slide._id || idx}
+              type="button"
+              onClick={() => setActiveIndex(idx)}
+              aria-label={`Go to slide ${idx + 1}`}
+              className={`h-2 rounded-full transition-all cursor-pointer ${
+                safeIndex === idx
+                  ? "w-6 bg-yellow-400"
+                  : "w-2 bg-zinc-500 hover:bg-zinc-300"
+              }`}
+            />
+          ))}
+        </div>
       )}
     </section>
   );
