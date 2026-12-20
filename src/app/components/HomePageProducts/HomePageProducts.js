@@ -27,6 +27,7 @@ const CATEGORY_SECTIONS = [
       { label: "Wireless Charger", value: "wireless-charger" },
       { label: "Car Charger", value: "car-charger" },
       { label: "Multi-port Charger", value: "multi-port-charger" },
+      { label: "Keypad Phones Charger", value: "keypad-phones-charger" },
     ],
   },
   {
@@ -105,10 +106,7 @@ const CATEGORY_SECTIONS = [
   },
   {
     mainTitle: "Phones",
-    categories: [
-      { label: "Keypad Phones", value: "keypad-phones" },
-      { label: "Keypad Phones Charger", value: "keypad-phones-charger" },
-    ],
+    categories: [{ label: "Keypad Phones", value: "keypad-phones" }],
   },
 ];
 
