@@ -64,6 +64,9 @@ const CATEGORIES_LIST = [
     { label: "Mobile Cooling Fan", value: "mobile-cooling-fan" },
     { label: "Gaming Headphones", value: "gaming-headphones" },
   ]},
+  { group: "Phones",
+  items: [{ label: "Keypad Phones", value: "keypad-phones" }],
+},
 ];
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5MB
