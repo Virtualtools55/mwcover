@@ -3,7 +3,16 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ShoppingBag, Trash2, Loader2, Zap, AlertCircle, CheckCircle2 } from "lucide-react";
+import {
+  ShoppingBag,
+  Trash2,
+  Loader2,
+  Zap,
+  AlertCircle,
+  CheckCircle2,
+  MapPin,
+  Navigation,
+} from "lucide-react";
 import { startRazorpayPayment } from "@/utils/payment";
 
 const MIN_CART_ITEMS = 2;
@@ -14,6 +23,16 @@ export default function CartPage() {
   const [loading, setLoading] = useState(true);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [toast, setToast] = useState({ show: false, message: "", type: "info" });
+
+  // 15 km radius state
+  const [coords, setCoords] = useState(null);
+  const [checkingLocation, setCheckingLocation] = useState(false);
+  const [radiusStatus, setRadiusStatus] = useState({
+    checked: false,
+    serviceable: false,
+    distanceKm: null,
+    message: "Tap 'Check My Location' to verify 15 km village delivery.",
+  });
 
   const showToast = (message, type = "info") => {
     setToast({ show: true, message, type });
@@ -49,6 +68,78 @@ export default function CartPage() {
     fetchCartItems();
   }, []);
 
+  const verifyCoordsOnServer = async (lat, lng) => {
+    const res = await fetch("/api/delivery/check-radius", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lat, lng }),
+    });
+    const json = await res.json();
+
+    const nextStatus = {
+      checked: true,
+      serviceable: Boolean(json.serviceable),
+      distanceKm: json.distanceKm ?? null,
+      message:
+        json.message ||
+        "Delivery is only available within 15 km of our main point.",
+    };
+
+    setRadiusStatus(nextStatus);
+    return nextStatus;
+  };
+
+  const handleCheckLocation = () => {
+    if (checkingLocation) return;
+
+    if (!navigator.geolocation) {
+      setRadiusStatus({
+        checked: true,
+        serviceable: false,
+        distanceKm: null,
+        message: "Location is not supported on this phone or browser.",
+      });
+      return;
+    }
+
+    setCheckingLocation(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const nextCoords = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+        };
+        setCoords(nextCoords);
+        try {
+          await verifyCoordsOnServer(nextCoords.lat, nextCoords.lng);
+        } catch {
+          setRadiusStatus({
+            checked: true,
+            serviceable: false,
+            distanceKm: null,
+            message: "Could not verify distance right now. Try again.",
+          });
+        } finally {
+          setCheckingLocation(false);
+        }
+      },
+      (err) => {
+        setCheckingLocation(false);
+        const msg =
+          err.code === 1
+            ? "Location permission denied. Please allow GPS to check 15 km delivery."
+            : "Could not read your GPS location. Move to an open spot and retry.";
+        setRadiusStatus({
+          checked: true,
+          serviceable: false,
+          distanceKm: null,
+          message: msg,
+        });
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+    );
+  };
+
   const removeItem = async (id) => {
     try {
       const res = await fetch(`/api/cart?id=${id}`, { method: "DELETE" });
@@ -68,7 +159,6 @@ export default function CartPage() {
     }
   };
 
-  // Total quantity count across all cart items
   const totalQuantity = cart.reduce((acc, item) => acc + (Number(item.quantity) || 1), 0);
   const isMinQuantityMet = totalQuantity >= MIN_CART_ITEMS;
 
@@ -83,10 +173,22 @@ export default function CartPage() {
 
   const handleCartCheckout = async () => {
     if (!isMinQuantityMet) {
-      showToast(`Minimum ${MIN_CART_ITEMS} items required! Vibe check failed.`, "error");
+      showToast(`Add ${MIN_CART_ITEMS - totalQuantity} more item(s) to continue.`, "error");
       return;
     }
     if (cart.length === 0) return;
+
+    if (!coords) {
+      showToast("Please check your location for 15 km delivery first.", "error");
+      return;
+    }
+
+    // Re-verify on server right before opening payment
+    const freshCheck = await verifyCoordsOnServer(coords.lat, coords.lng);
+    if (!freshCheck.serviceable) {
+      showToast(freshCheck.message, "error");
+      return;
+    }
 
     const formattedProducts = cart.map((item) => ({
       productId: item.productId || item._id,
@@ -101,10 +203,14 @@ export default function CartPage() {
       const result = await startRazorpayPayment({
         products: formattedProducts,
         amount: total,
+        deliveryLocation: {
+          lat: coords.lat,
+          lng: coords.lng,
+          distanceKm: freshCheck.distanceKm,
+        },
         router,
       });
 
-      // Handle case where startRazorpayPayment returns { success: false, error }
       if (result && result.success === false) {
         showToast(result.error || "Checkout failed. Please check item availability.", "error");
         fetchCartItems();
@@ -180,6 +286,41 @@ export default function CartPage() {
             <div className="bg-white rounded-3xl border border-neutral-200 p-6 h-fit space-y-4">
               <h3 className="text-sm font-black pb-3 border-b border-neutral-100">Order Summary</h3>
 
+              {/* 15 km Village Radius Check */}
+              <div className="bg-neutral-50 border border-neutral-200 rounded-2xl p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-1.5 text-[11px] font-bold text-neutral-800">
+                    <MapPin className="w-3.5 h-3.5 text-neutral-700" />
+                    <span>15 km Delivery Zone</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCheckLocation}
+                    disabled={checkingLocation}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-neutral-900 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {checkingLocation ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <Navigation className="w-3 h-3" />
+                    )}
+                    <span>{checkingLocation ? "Checking..." : "Check My Location"}</span>
+                  </button>
+                </div>
+
+                <p
+                  className={`text-[11px] font-semibold leading-snug ${
+                    !radiusStatus.checked
+                      ? "text-neutral-500"
+                      : radiusStatus.serviceable
+                      ? "text-emerald-700"
+                      : "text-rose-600"
+                  }`}
+                >
+                  {radiusStatus.message}
+                </p>
+              </div>
+
               {!isMinQuantityMet && (
                 <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-start gap-2.5 text-amber-800 text-[11px] font-semibold leading-relaxed">
                   <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
@@ -209,15 +350,19 @@ export default function CartPage() {
 
               <button
                 onClick={handleCartCheckout}
-                disabled={checkoutLoading}
-                className="w-full py-3.5 bg-neutral-900 hover:bg-neutral-800 text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg disabled:opacity-40"
+                disabled={checkoutLoading || !radiusStatus.serviceable}
+                className="w-full py-3.5 bg-neutral-900 hover:bg-neutral-800 text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {checkoutLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin text-white" />
                 ) : (
                   <>
                     <Zap className="w-4 h-4 text-yellow-400 fill-yellow-400" />
-                    <span>Proceed to Pay</span>
+                    <span>
+                      {radiusStatus.serviceable
+                        ? "Proceed to Pay"
+                        : "Outside 15 km / Check GPS"}
+                    </span>
                   </>
                 )}
               </button>
