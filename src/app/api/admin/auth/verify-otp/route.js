@@ -1,112 +1,209 @@
-// app/api/admin/auth/verify-otp/route.js
+// src/app/api/admin/auth/verify-otp/route.js
 import { NextResponse } from "next/server";
-import jwt from "jsonwebtoken";
+import speakeasy from "speakeasy";
 import connectDB from "@/lib/db";
 import AdminStaff from "@/models/AdminStaff";
+import {
+  PENDING_COOKIE,
+  cookieOptions,
+  decryptSecret,
+  encryptSecret,
+  hashOtp,
+  safeEqualHex,
+  signToken,
+  verifyToken,
+} from "@/lib/adminAuth";
+
+const MAX_OTP_ATTEMPTS = 5;
+const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 
 export async function POST(req) {
   try {
     await connectDB();
+
+    const pendingRaw = req.cookies.get(PENDING_COOKIE)?.value;
+    const pending = await verifyToken(pendingRaw);
+
+    if (!pending?.sub || pending.step !== "password_ok") {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Login session expired or invalid. Please sign in again.",
+        },
+        { status: 401, headers: NO_STORE_HEADERS }
+      );
+    }
+
     const body = await req.json().catch(() => null);
+    const otp = String(body?.otp || "").trim();
 
-    if (!body) {
-      return NextResponse.json({ success: false, error: "Invalid request payload." }, { status: 400 });
+    if (!/^\d{6}$/.test(otp)) {
+      return NextResponse.json(
+        { success: false, error: "Enter a valid 6-digit OTP." },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
     }
 
-    const { email, otp } = body;
-
-    if (!email || !otp) {
-      return NextResponse.json({ success: false, error: "Email and OTP are required." }, { status: 400 });
-    }
-
-    const cleanEmail = email.trim().toLowerCase();
-    const cleanOtp = String(otp).trim();
-
-    const staff = await AdminStaff.findOne({ email: cleanEmail });
-    
+    const staff = await AdminStaff.findById(pending.sub);
     if (!staff) {
-      // Security: Generic error message to prevent email enumeration
-      return NextResponse.json({ success: false, error: "Invalid or expired OTP." }, { status: 400 });
+      const res = NextResponse.json(
+        { success: false, error: "Staff account not found." },
+        { status: 404, headers: NO_STORE_HEADERS }
+      );
+      res.cookies.set(PENDING_COOKIE, "", cookieOptions(0));
+      return res;
     }
 
-    // Check if account is locked due to multiple failed attempts
-    if (staff.lockUntil && staff.lockUntil > new Date()) {
-      return NextResponse.json({ 
-        success: false, 
-        error: "Account temporarily locked due to multiple failed attempts. Try again later." 
-      }, { status: 423 });
+    if (staff.lockUntil && new Date(staff.lockUntil) > new Date()) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Account temporarily locked. Try again later.",
+        },
+        { status: 429, headers: NO_STORE_HEADERS }
+      );
     }
 
-    // Check if active OTP exists
     if (!staff.otp || !staff.otpExpires) {
-      return NextResponse.json({ success: false, error: "No active OTP found. Please request a new one." }, { status: 400 });
+      return NextResponse.json(
+        { success: false, error: "No active OTP found. Request a new OTP." },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
     }
 
-    // 1. Expiry Check (Secured)
-    if (new Date(staff.otpExpires) < new Date()) {
+    if (new Date(staff.otpExpires) <= new Date()) {
       staff.otp = null;
       staff.otpExpires = null;
+      staff.otpAttempts = 0;
       await staff.save();
-      return NextResponse.json({ success: false, error: "OTP has expired. Please request a new one." }, { status: 400 });
+
+      return NextResponse.json(
+        { success: false, error: "OTP has expired. Request a new OTP." },
+        { status: 401, headers: NO_STORE_HEADERS }
+      );
     }
 
-    // 2. Strict OTP Comparison
-    const isOtpValid = String(staff.otp).trim() === cleanOtp;
+    const currentAttempts = staff.otpAttempts || 0;
+    if (currentAttempts >= MAX_OTP_ATTEMPTS) {
+      staff.otp = null;
+      staff.otpExpires = null;
+      staff.otpAttempts = 0;
+      staff.lockUntil = new Date(Date.now() + 15 * 60 * 1000);
+      await staff.save();
+
+      const res = NextResponse.json(
+        {
+          success: false,
+          error: "Too many invalid OTP attempts. Account locked for 15 minutes.",
+        },
+        { status: 429, headers: NO_STORE_HEADERS }
+      );
+      res.cookies.set(PENDING_COOKIE, "", cookieOptions(0));
+      return res;
+    }
+
+    const submittedHash = hashOtp(otp);
+    const isOtpValid = safeEqualHex(submittedHash, staff.otp);
 
     if (!isOtpValid) {
-      // Increment failed attempts for security tracking
-      staff.failedLoginAttempts = (staff.failedLoginAttempts || 0) + 1;
-      
-      // If failed attempts reach 5, lock account for 15 minutes
-      if (staff.failedLoginAttempts >= 5) {
-        staff.lockUntil = new Date(Date.now() + 15 * 60 * 1000);
-      }
-      await staff.save();
+      const nextAttempts = currentAttempts + 1;
+      staff.otpAttempts = nextAttempts;
 
-      return NextResponse.json({ success: false, error: "Invalid OTP code." }, { status: 400 });
+      if (nextAttempts >= MAX_OTP_ATTEMPTS) {
+        staff.otp = null;
+        staff.otpExpires = null;
+        staff.otpAttempts = 0;
+        staff.lockUntil = new Date(Date.now() + 15 * 60 * 1000);
+        await staff.save();
+
+        const res = NextResponse.json(
+          {
+            success: false,
+            error: "Too many invalid OTP attempts. Account locked for 15 minutes.",
+          },
+          { status: 429, headers: NO_STORE_HEADERS }
+        );
+        res.cookies.set(PENDING_COOKIE, "", cookieOptions(0));
+        return res;
+      }
+
+      await staff.save();
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Invalid OTP. ${MAX_OTP_ATTEMPTS - nextAttempts} attempts remaining.`,
+        },
+        { status: 401, headers: NO_STORE_HEADERS }
+      );
     }
 
-    // Reset failed login attempts on successful verification
-    staff.failedLoginAttempts = 0;
-    staff.lockUntil = null;
+    // Consume OTP immediately so it cannot be replayed
     staff.otp = null;
     staff.otpExpires = null;
-    await staff.save();
+    staff.otpAttempts = 0;
 
-    // Ensure JWT_SECRET exists
-    if (!process.env.JWT_SECRET) {
-      console.error("CRITICAL: JWT_SECRET is not defined in environment variables!");
-      return NextResponse.json({ success: false, error: "Server authentication configuration error." }, { status: 500 });
+    const needsTotpSetup = !staff.twoFactorEnabled || !staff.twoFactorSecret;
+    let qrPayload = null;
+
+    if (needsTotpSetup) {
+      let base32Secret = null;
+      if (staff.twoFactorTempSecret) {
+        try {
+          base32Secret = decryptSecret(staff.twoFactorTempSecret);
+        } catch {
+          base32Secret = null;
+        }
+      }
+
+      if (!base32Secret) {
+        const generated = speakeasy.generateSecret({
+          name: `Caseo Admin (${staff.email})`,
+          issuer: "Caseo",
+          length: 20,
+        });
+        base32Secret = generated.base32;
+        staff.twoFactorTempSecret = encryptSecret(base32Secret);
+      }
+
+      qrPayload = {
+        otpauthUrl: speakeasy.otpauthURL({
+          secret: base32Secret,
+          label: `Caseo Admin (${staff.email})`,
+          issuer: "Caseo",
+          encoding: "base32",
+        }),
+        manualKey: base32Secret,
+      };
     }
 
-    // Generate Secure JWT Token
-    const token = jwt.sign(
-      { userId: staff._id.toString(), role: staff.role, email: staff.email },
-      process.env.JWT_SECRET,
-      { expiresIn: "7d" }
+    await staff.save();
+
+    const nextPendingToken = await signToken(
+      {
+        sub: String(staff._id),
+        role: staff.role,
+        step: "email_otp_ok",
+      },
+      "10m"
     );
 
-    const response = NextResponse.json({
-      success: true,
-      message: "Login successful!",
-      role: staff.role,
-    });
+    const res = NextResponse.json(
+      {
+        success: true,
+        nextStep: "totp",
+        requiresTotpSetup: needsTotpSetup,
+        ...(qrPayload ? { totpSetup: qrPayload } : {}),
+      },
+      { status: 200, headers: NO_STORE_HEADERS }
+    );
 
-    // Set HTTP-Only Secure Cookie
-    response.cookies.set({
-      name: "staff_token",
-      value: token,
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      maxAge: 60 * 60 * 24 * 7, // 7 Days
-      path: "/",
-    });
-
-    return response;
-
+    res.cookies.set(PENDING_COOKIE, nextPendingToken, cookieOptions(60 * 10));
+    return res;
   } catch (err) {
-    console.error("Verify OTP secure error:", err);
-    return NextResponse.json({ success: false, error: "Server error during verification." }, { status: 500 });
+    console.error("[VERIFY-OTP ERROR]", err);
+    return NextResponse.json(
+      { success: false, error: "Failed to verify OTP." },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
   }
 }

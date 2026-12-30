@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import ImageKit from "imagekit";
 import dbConnect from "@/lib/db";
 import Product from "@/models/Product";
+import { getVerifiedStaff } from "@/lib/verifyStaff";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 
@@ -30,6 +31,14 @@ function getImageKitClient() {
 
 export async function PATCH(request, context) {
   try {
+    const auth = await getVerifiedStaff({ allowedRoles: ["admin"] });
+    if (!auth.ok) {
+      return NextResponse.json(
+        { success: false, error: auth.error },
+        { status: auth.status, headers: NO_STORE_HEADERS }
+      );
+    }
+
     await dbConnect();
     const { id } = await context.params;
 
@@ -83,6 +92,14 @@ export async function PATCH(request, context) {
 
 export async function DELETE(request, context) {
   try {
+    const auth = await getVerifiedStaff({ allowedRoles: ["admin"] });
+    if (!auth.ok) {
+      return NextResponse.json(
+        { success: false, error: auth.error },
+        { status: auth.status, headers: NO_STORE_HEADERS }
+      );
+    }
+
     await dbConnect();
     const { id } = await context.params;
 
