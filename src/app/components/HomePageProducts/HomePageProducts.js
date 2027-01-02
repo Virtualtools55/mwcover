@@ -209,8 +209,8 @@ function HomePageProductsInner() {
   return (
     <div className="min-h-screen bg-[#FAF9F5] text-neutral-900 flex flex-col font-sans selection:bg-amber-400 selection:text-black relative">
       <div className="bg-amber-400 text-neutral-950 text-[11px] sm:text-xs font-extrabold py-2 px-3 text-center tracking-wide shadow-xs">
-        ⚡ Minimum Order Quantity is 2 Items | Fast Shipping Only Within 17 km
-        of Pindrai 🚀
+        ⚡ Minimum Order Quantity is 2 Items | Fast Shipping Only Within 15 km
+        of Main Hub 🚀
       </div>
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 sm:space-y-10">
@@ -425,8 +425,10 @@ function ProductCard({ product, onAddToCartSuccess }) {
       ? Math.round(((origPrice - sellPrice) / origPrice) * 100)
       : 0;
 
-  const stock = Math.max(0, Number(product.quantity ?? 0));
-  const isSoldOut = stock <= 0;
+  // Backend/quantity availability check (numeric count is intentionally hidden in UI)
+  const quantity = Number(product.quantity ?? 0);
+  const isAvailable = Number.isFinite(quantity) && quantity > 0;
+  const isSoldOut = !isAvailable;
   const productId = product._id || product.id;
 
   const handleCardClick = () => {
@@ -527,17 +529,15 @@ function ProductCard({ product, onAddToCartSuccess }) {
               )}
             </div>
 
-            {!isSoldOut && (
-              <span
-                className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
-                  stock <= 3
-                    ? "bg-rose-50 text-rose-600 border border-rose-200"
-                    : "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                }`}
-              >
-                {stock <= 3 ? `Only ${stock} left` : `${stock} in stock`}
-              </span>
-            )}
+            <span
+              className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md border ${
+                isSoldOut
+                  ? "bg-rose-50 text-rose-600 border-rose-200"
+                  : "bg-emerald-50 text-emerald-700 border-emerald-200"
+              }`}
+            >
+              {isSoldOut ? "Sold Out" : "Available"}
+            </span>
           </div>
         </div>
       </div>
