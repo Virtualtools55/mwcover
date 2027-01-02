@@ -12,6 +12,28 @@ import {
   signToken,
 } from "@/lib/adminAuth";
 
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCK_DURATION_MS = 15 * 60 * 1000;
+const OTP_TTL_MS = 5 * 60 * 1000;
+const PENDING_TTL_SECONDS = 60 * 10;
+
+const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate, private",
+  Pragma: "no-cache",
+};
+
+function clearPendingCookie(res) {
+  res.cookies.set(PENDING_COOKIE, "", {
+    ...cookieOptions(0),
+    httpOnly: true,
+    sameSite: "strict",
+    path: "/",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 0,
+  });
+  return res;
+}
+
 async function sendOtpEmail(to, otp) {
   const user =
     process.env.SMTP_USER ||
@@ -49,6 +71,15 @@ async function sendOtpEmail(to, otp) {
 export async function POST(req) {
   try {
     await connectDB();
+
+    const contentType = req.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+      return NextResponse.json(
+        { success: false, error: "Unsupported content type." },
+        { status: 415, headers: NO_STORE_HEADERS }
+      );
+    }
+
     const body = await req.json().catch(() => null);
     const email = String(body?.email || "").trim().toLowerCase();
     const password = String(body?.password || "");
@@ -56,43 +87,58 @@ export async function POST(req) {
     if (!email || !password) {
       return NextResponse.json(
         { success: false, error: "Email and password are required." },
-        { status: 400 }
+        { status: 400, headers: NO_STORE_HEADERS }
       );
     }
 
-    const staff = await AdminStaff.findOne({ email });
-    if (!staff) {
+    // Explicitly include password because AdminStaff schema sets select: false
+    const staff = await AdminStaff.findOne({ email }).select("+password");
+    if (!staff || !staff.password) {
       return NextResponse.json(
         { success: false, error: "Invalid credentials." },
-        { status: 401 }
+        { status: 401, headers: NO_STORE_HEADERS }
       );
     }
 
-    if (staff.lockUntil && new Date(staff.lockUntil) > new Date()) {
+    if (staff.isActive === false) {
+      const res = NextResponse.json(
+        { success: false, error: "Staff account is disabled." },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
+      return clearPendingCookie(res);
+    }
+
+    const now = new Date();
+    if (staff.lockUntil && new Date(staff.lockUntil) > now) {
       return NextResponse.json(
-        { success: false, error: "Account temporarily locked. Try again later." },
-        { status: 429 }
+        {
+          success: false,
+          error: "Account temporarily locked. Try again later.",
+        },
+        { status: 429, headers: NO_STORE_HEADERS }
       );
     }
 
     const passwordOk = await bcrypt.compare(password, staff.password);
     if (!passwordOk) {
       const nextAttempts = (staff.failedLoginAttempts || 0) + 1;
-      staff.failedLoginAttempts = nextAttempts;
-      if (nextAttempts >= 5) {
-        staff.lockUntil = new Date(Date.now() + 15 * 60 * 1000);
+      if (nextAttempts >= MAX_FAILED_ATTEMPTS) {
         staff.failedLoginAttempts = 0;
+        staff.lockUntil = new Date(Date.now() + LOCK_DURATION_MS);
+      } else {
+        staff.failedLoginAttempts = nextAttempts;
       }
       await staff.save();
+
       return NextResponse.json(
         { success: false, error: "Invalid credentials." },
-        { status: 401 }
+        { status: 401, headers: NO_STORE_HEADERS }
       );
     }
 
     const otp = String(crypto.randomInt(100000, 1000000));
     const hashedOtp = hashOtp(otp);
-    const otpExpires = new Date(Date.now() + 5 * 60 * 1000);
+    const otpExpires = new Date(Date.now() + OTP_TTL_MS);
 
     staff.failedLoginAttempts = 0;
     staff.lockUntil = null;
@@ -116,22 +162,35 @@ export async function POST(req) {
       {
         sub: String(staff._id),
         role: staff.role,
+        sv: staff.sessionVersion || 1,
         step: "password_ok",
+        typ: "pending_login",
       },
       "10m"
     );
 
-    const res = NextResponse.json({
-      success: true,
-      message: "OTP sent to registered email.",
+    const res = NextResponse.json(
+      {
+        success: true,
+        message: "OTP sent to registered email.",
+      },
+      { status: 200, headers: NO_STORE_HEADERS }
+    );
+
+    res.cookies.set(PENDING_COOKIE, pendingToken, {
+      ...cookieOptions(PENDING_TTL_SECONDS),
+      httpOnly: true,
+      sameSite: "strict",
+      path: "/",
+      secure: process.env.NODE_ENV === "production",
     });
-    res.cookies.set(PENDING_COOKIE, pendingToken, cookieOptions(60 * 10));
+
     return res;
   } catch (err) {
     console.error("[SEND-OTP ERROR]", err);
     return NextResponse.json(
       { success: false, error: "Failed to send OTP." },
-      { status: 500 }
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 }
