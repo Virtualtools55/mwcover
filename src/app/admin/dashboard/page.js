@@ -114,6 +114,11 @@ export const CATEGORY_GROUPS = [
   },
 ];
 
+const CATEGORIES_LIST = CATEGORY_GROUPS.map((section) => ({
+  title: section.group,
+  subcategories: section.items.map((item) => item.label),
+}));
+
 export default function AdminDashboardPage() {
   const router = useRouter();
   const [notification, setNotification] = useState(null);
