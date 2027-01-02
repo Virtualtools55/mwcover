@@ -7,114 +7,105 @@ import { Sparkles, ArrowUpRight, Compass, ChevronRight } from "lucide-react";
 
 export default function ExplorePage() {
   const categories = [
-    {
-      title: "Charging",
-      subcategories: [
-        "USB Cable",
-        "Type-C Cable",
-        "Lightning Cable",
-        "Micro USB Cable",
-        "Fast Charger",
-        "Wireless Charger",
-        "Car Charger",
-        "Multi-port Charger",
-      ],
-    },
-    {
-      title: "Earphones & Audio",
-      subcategories: [
-        "TWS Earbuds",
-        "Neckband",
-        "Wired Earphones",
-        "Bluetooth Headphones",
-        "Portable Speaker",
-        "AUX Cable",
-      ],
-    },
-    {
-      title: "Mobile Covers & Protection",
-      subcategories: [
-        "Mobile Cover",
-        "Back Cover",
-        "Silicone Cover",
-        "Transparent Cover",
-        "Screen Protector",
-        "Tempered Glass",
-        "Camera Lens Protector",
-      ],
-    },
-    {
-      title: "Power & Battery",
-      subcategories: [
-        "Power Bank",
-        "Battery",
-        "Battery Charger",
-        "Wireless Power Bank",
-      ],
-    },
-    {
-      title: "Mobile Stands & Mounts",
-      subcategories: [
-        "Desk Mobile Stand",
-        "Car Mobile Holder",
-        "Bike Mobile Holder",
-        "Magnetic Holder",
-        "Flexible Mobile Stand",
-      ],
-    },
-    {
-      title: "Cables & Converters",
-      subcategories: [
-        "OTG Cable",
-        "Type-C to USB Converter",
-        "Type-C to 3.5mm Converter",
-        "HDMI Adapter",
-        "USB Hub",
-        "Card Reader",
-      ],
-    },
-    {
-      title: "Smart Gadgets",
-      subcategories: [
-        "Smartwatch",
-        "Fitness Band",
-        "Smart Tag",
-        "Bluetooth Tracker",
-        "Smart LED Gadgets",
-      ],
-    },
-    {
-      title: "Selfie & Mobile Photography",
-      subcategories: [
-        "Selfie Stick",
-        "Tripod",
-        "Ring Light",
-        "Mobile Lens",
-        "Phone Camera Accessories",
-      ],
-    },
-    {
-      title: "Gaming Accessories",
-      subcategories: [
-        "Mobile Gaming Controller",
-        "Gaming Trigger",
-        "Gaming Finger Sleeve",
-        "Mobile Cooling Fan",
-        "Gaming Headphones",
-      ],
-    },
-    {
-      title: "Other Accessories",
-      subcategories: [
-        "SIM Card Holder/Adapter",
-        "Mobile Cleaning Kit",
-        "Cable Organizer",
-        "Mobile Pouch",
-        "Mobile Ring",
-        "Screen Cleaning Items",
-      ],
-    },
-  ];
+  { title: "Mobile Covers", subcategories: ["Mobile Covers"] },
+  {
+    title: "Charging",
+    subcategories: [
+      "Micro cable",
+      "Type-C Cable",
+      "Lightning Cable",
+      "Fast Charger",
+      "Wireless Charger",
+      "Car Charger",
+      "Multi-port Charger",
+    ],
+  },
+  {
+    title: "Audio",
+    subcategories: [
+      "TWS Earbuds",
+      "Neckband",
+      "Wired Earphones",
+      "Bluetooth Headphones",
+      "Portable Speaker",
+      "AUX Cable",
+    ],
+  },
+  {
+    title: "Power & Battery",
+    subcategories: [
+      "Power Bank",
+      "Battery",
+      "Battery Charger",
+      "Wireless Power Bank",
+    ],
+  },
+  {
+    title: "Stands & Holders",
+    subcategories: [
+      "Desk Mobile Stand",
+      "Car Mobile Holder",
+      "Bike Mobile Holder",
+      "Magnetic Holder",
+      "Flexible Mobile Stand",
+    ],
+  },
+  {
+    title: "Adapters & Converters",
+    subcategories: [
+      "OTG Cable",
+      "Type-C to USB Converter",
+      "Type-C to 3.5mm Converter",
+      "HDMI Adapter",
+      "USB Hub",
+      "Card Reader",
+    ],
+  },
+  {
+    title: "Smart Gadgets",
+    subcategories: [
+      "Smartwatch",
+      "Fitness Band",
+      "Smart Tag",
+      "Bluetooth Tracker",
+      "Smart LED Gadgets",
+    ],
+  },
+  {
+    title: "Vlogging & Photography",
+    subcategories: [
+      "Selfie Stick",
+      "Tripod",
+      "Ring Light",
+      "Mobile Lens",
+      "Phone Camera Accessories",
+    ],
+  },
+  {
+    title: "Gaming",
+    subcategories: [
+      "Mobile Gaming Controller",
+      "Gaming Trigger",
+      "Gaming Finger Sleeve",
+      "Mobile Cooling Fan",
+      "Gaming Headphones",
+    ],
+  },
+  {
+    title: "Keypad Phones",
+    subcategories: [
+      "Keypad Phones",
+      "Dual SIM Keypad Phones",
+      "Memory Card Keypad Phones",
+      "4G Keypad Phones",
+      "Basic Feature Phones",
+      "Torch Keypad Phones",
+      "Flip Keypad Phones",
+      "Keypad Phone Chargers",
+      "Keypad Phone Batteries",
+    ],
+  },
+];
 
   return (
     <div className="min-h-screen bg-[#FAF9F5] text-zinc-900 px-6 md:px-12 py-14 pb-28 selection:bg-yellow-400 selection:text-zinc-950">

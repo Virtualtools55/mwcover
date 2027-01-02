@@ -16,66 +16,102 @@ import {
   AlertCircle,
 } from "lucide-react";
 
-const CATEGORIES_LIST = [
-  { group: "Charging", items: [
-    { label: "Micro cable", value: "micro-cable" },
-    { label: "Type-C Cable", value: "type-c-cable" },
-    { label: "Lightning Cable", value: "lightning-cable" },
-    { label: "Fast Charger", value: "fast-charger" },
-    { label: "Wireless Charger", value: "wireless-charger" },
-    { label: "Car Charger", value: "car-charger" },
-    { label: "Multi-port Charger", value: "multi-port-charger" },
-  ]},
-  { group: "Audio", items: [
-    { label: "TWS Earbuds", value: "tws-earbuds" },
-    { label: "Neckband", value: "neckband" },
-    { label: "Wired Earphones", value: "wired-earphones" },
-    { label: "Bluetooth Headphones", value: "bluetooth-headphones" },
-    { label: "Portable Speaker", value: "portable-speaker" },
-    { label: "AUX Cable", value: "aux-cable" },
-  ]},
-  { group: "Power & Battery", items: [
-    { label: "Power Bank", value: "power-bank" },
-    { label: "Battery", value: "battery" },
-    { label: "Battery Charger", value: "battery-charger" },
-    { label: "Wireless Power Bank", value: "wireless-power-bank" },
-  ]},
-  { group: "Stands & Holders", items: [
-    { label: "Desk Mobile Stand", value: "desk-mobile-stand" },
-    { label: "Car Mobile Holder", value: "car-mobile-holder" },
-    { label: "Bike Mobile Holder", value: "bike-mobile-holder" },
-    { label: "Magnetic Holder", value: "magnetic-holder" },
-    { label: "Flexible Mobile Stand", value: "flexible-mobile-stand" },
-  ]},
-  { group: "Adapters & Converters", items: [
-    { label: "OTG Cable", value: "otg-cable" },
-    { label: "Type-C to USB Converter", value: "type-c-to-usb-converter" },
-    { label: "Type-C to 3.5mm Converter", value: "type-c-to-3.5mm-converter" },
-    { label: "HDMI Adapter", value: "hdmi-adapter" },
-    { label: "USB Hub", value: "usb-hub" },
-    { label: "Card Reader", value: "card-reader" },
-  ]},
-  { group: "Smart Gadgets", items: [
-    { label: "Smartwatch", value: "smartwatch" },
-    { label: "Fitness Band", value: "fitness-band" },
-    { label: "Smart Tag", value: "smart-tag" },
-    { label: "Bluetooth Tracker", value: "bluetooth-tracker" },
-    { label: "Smart LED Gadgets", value: "smart-led-gadgets" },
-  ]},
-  { group: "Vlogging & Photography", items: [
-    { label: "Selfie Stick", value: "selfie-stick" },
-    { label: "Tripod", value: "tripod" },
-    { label: "Ring Light", value: "ring-light" },
-    { label: "Mobile Lens", value: "mobile-lens" },
-    { label: "Phone Camera Accessories", value: "phone-camera-accessories" },
-  ]},
-  { group: "Gaming", items: [
-    { label: "Mobile Gaming Controller", value: "mobile-gaming-controller" },
-    { label: "Gaming Trigger", value: "gaming-trigger" },
-    { label: "Gaming Finger Sleeve", value: "gaming-finger-sleeve" },
-    { label: "Mobile Cooling Fan", value: "mobile-cooling-fan" },
-    { label: "Gaming Headphones", value: "gaming-headphones" },
-  ]},
+export const CATEGORY_GROUPS = [
+  {
+    group: "Mobile Covers",
+    items: [{ label: "Mobile Covers", value: "mobile-cover" }],
+  },
+  {
+    group: "Charging",
+    items: [
+      { label: "Micro cable", value: "micro-cable" },
+      { label: "Type-C Cable", value: "type-c-cable" },
+      { label: "Lightning Cable", value: "lightning-cable" },
+      { label: "Fast Charger", value: "fast-charger" },
+      { label: "Wireless Charger", value: "wireless-charger" },
+      { label: "Car Charger", value: "car-charger" },
+      { label: "Multi-port Charger", value: "multi-port-charger" },
+    ],
+  },
+  {
+    group: "Audio",
+    items: [
+      { label: "TWS Earbuds", value: "tws-earbuds" },
+      { label: "Neckband", value: "neckband" },
+      { label: "Wired Earphones", value: "wired-earphones" },
+      { label: "Bluetooth Headphones", value: "bluetooth-headphones" },
+      { label: "Portable Speaker", value: "portable-speaker" },
+      { label: "AUX Cable", value: "aux-cable" },
+    ],
+  },
+  {
+    group: "Power & Battery",
+    items: [
+      { label: "Power Bank", value: "power-bank" },
+      { label: "Battery", value: "battery" },
+      { label: "Battery Charger", value: "battery-charger" },
+      { label: "Wireless Power Bank", value: "wireless-power-bank" },
+    ],
+  },
+  {
+    group: "Stands & Holders",
+    items: [
+      { label: "Desk Mobile Stand", value: "desk-mobile-stand" },
+      { label: "Car Mobile Holder", value: "car-mobile-holder" },
+      { label: "Bike Mobile Holder", value: "bike-mobile-holder" },
+      { label: "Magnetic Holder", value: "magnetic-holder" },
+      { label: "Flexible Mobile Stand", value: "flexible-mobile-stand" },
+    ],
+  },
+  {
+    group: "Adapters & Converters",
+    items: [
+      { label: "OTG Cable", value: "otg-cable" },
+      { label: "Type-C to USB Converter", value: "type-c-to-usb-converter" },
+      { label: "Type-C to 3.5mm Converter", value: "type-c-to-3.5mm-converter" },
+      { label: "HDMI Adapter", value: "hdmi-adapter" },
+      { label: "USB Hub", value: "usb-hub" },
+      { label: "Card Reader", value: "card-reader" },
+    ],
+  },
+  {
+    group: "Smart Gadgets",
+    items: [
+      { label: "Smartwatch", value: "smartwatch" },
+      { label: "Fitness Band", value: "fitness-band" },
+      { label: "Smart Tag", value: "smart-tag" },
+      { label: "Bluetooth Tracker", value: "bluetooth-tracker" },
+      { label: "Smart LED Gadgets", value: "smart-led-gadgets" },
+    ],
+  },
+  {
+    group: "Vlogging & Photography",
+    items: [
+      { label: "Selfie Stick", value: "selfie-stick" },
+      { label: "Tripod", value: "tripod" },
+      { label: "Ring Light", value: "ring-light" },
+      { label: "Mobile Lens", value: "mobile-lens" },
+      { label: "Phone Camera Accessories", value: "phone-camera-accessories" },
+    ],
+  },
+  {
+    group: "Gaming",
+    items: [
+      { label: "Mobile Gaming Controller", value: "mobile-gaming-controller" },
+      { label: "Gaming Trigger", value: "gaming-trigger" },
+      { label: "Gaming Finger Sleeve", value: "gaming-finger-sleeve" },
+      { label: "Mobile Cooling Fan", value: "mobile-cooling-fan" },
+      { label: "Gaming Headphones", value: "gaming-headphones" },
+    ],
+  },
+  {
+    group: "Keypad Phones",
+    items: [
+      { label: "Keypad Phones", value: "keypad-phones" },
+      { label: "Keypad Phone Chargers", value: "keypad-phones-charger" },
+      { label: "Keypad Phone Batteries", value: "keypad-phone-batteries" },
+    ],
+  },
 ];
 
 export default function AdminDashboardPage() {
